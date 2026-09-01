@@ -1,0 +1,330 @@
+import { EventEmitter } from "node:events";
+import {
+  ConnectionError,
+  createLogger,
+  DiscoveryError,
+  isGiraError,
+  UnsupportedCapabilityError,
+  WriteRejectedError,
+} from "@gira-hs/model";
+import type {
+  Capability,
+  ConnectionConfig,
+  ConnectionStatus,
+  Device,
+  Diagnostics,
+  KoValue,
+  Logger,
+  Project,
+  QcSession,
+  Room,
+} from "@gira-hs/model";
+import { buildProject, downloadDiscoveryFiles, maybeMergeRest } from "@gira-hs/discovery";
+import { QcClient } from "@gira-hs/protocol";
+import type { QcDecoded } from "@gira-hs/protocol";
+
+export type RuntimeEvent =
+  | { type: "status"; status: ConnectionStatus }
+  | { type: "session"; projectId: string }
+  | { type: "project"; project: Project }
+  | { type: "state"; ko: string; value: KoValue; source: "scan" | "live" }
+  | { type: "ready" }
+  | { type: "error"; message: string };
+
+const MIN_BACKOFF_MS = 3_000;
+const MAX_BACKOFF_MS = 30_000;
+const SCAN_TIMEOUT_MS = 20_000;
+
+export interface RuntimeOptions {
+  logger?: Logger;
+  autoReconnect?: boolean;
+}
+
+export class GiraRuntime extends EventEmitter {
+  status: ConnectionStatus = "disconnected";
+  project: Project | undefined;
+  session: QcSession | undefined;
+  lastScanAt: string | undefined;
+  lastReconnectAt: string | undefined;
+  lastError: string | undefined;
+  restAvailable = false;
+  homeserverVersion: string | undefined;
+  private readonly values = new Map<string, KoValue>();
+  private client: QcClient | undefined;
+  private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  private backoff = MIN_BACKOFF_MS;
+  private closed = false;
+  private lastFailureRetryable = true;
+  private readonly logger: Logger;
+  private readonly autoReconnect: boolean;
+  private scanWaiter:
+    | { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
+    | undefined;
+
+  constructor(
+    readonly config: ConnectionConfig,
+    options: RuntimeOptions = {},
+  ) {
+    super();
+    this.logger = options.logger ?? createLogger({ name: `runtime:${config.id}` });
+    this.autoReconnect = options.autoReconnect ?? true;
+  }
+
+  get rooms(): Room[] {
+    return this.project?.rooms ?? [];
+  }
+
+  get devices(): Device[] {
+    return this.project?.devices ?? [];
+  }
+
+  async connect(): Promise<void> {
+    this.closed = false;
+    await this.openSession(false);
+  }
+
+  async disconnect(): Promise<void> {
+    this.closed = true;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = undefined;
+    }
+    this.client?.disconnect();
+    this.client = undefined;
+    this.setStatus("disconnected");
+  }
+
+  subscribe(listener: (event: RuntimeEvent) => void): () => void {
+    this.on("runtime", listener);
+    return () => this.off("runtime", listener);
+  }
+
+  getState(deviceId: string): Record<string, KoValue> {
+    const device = this.devices.find((item) => item.id === deviceId);
+    if (!device) {
+      return {};
+    }
+    const out: Record<string, KoValue> = {};
+    for (const id of device.datapointIds) {
+      const ko = id.replace(/^hs:ko:/, "");
+      const value = this.values.get(ko);
+      if (value !== undefined) {
+        out[ko] = value;
+      }
+    }
+    return out;
+  }
+
+  getKoValue(ko: string): KoValue | undefined {
+    return this.values.get(ko);
+  }
+
+  async setCapability(
+    deviceId: string,
+    capabilityId: string,
+    value: string | number | boolean,
+  ): Promise<void> {
+    if (this.status !== "ready" || !this.client) {
+      throw new ConnectionError("Runtime is not ready");
+    }
+    const device = this.devices.find((item) => item.id === deviceId);
+    if (!device) {
+      throw new UnsupportedCapabilityError(`Unknown device ${deviceId}`);
+    }
+    const capability = device.capabilities.find(
+      (item) => item.id === capabilityId || item.kind === capabilityId,
+    );
+    if (!capability) {
+      throw new UnsupportedCapabilityError(`Capability ${capabilityId} is not on ${deviceId}`);
+    }
+    this.assertWritable(capability);
+    const ko = capability.ko;
+    if (!ko) {
+      throw new WriteRejectedError(`Capability ${capability.id} has no KO`);
+    }
+    const encoded = encodeCapabilityValue(capability, value);
+    this.client.writeKo(ko, encoded);
+  }
+
+  async rescan(): Promise<void> {
+    if (!this.client?.connected || !this.session) {
+      throw new ConnectionError("Not connected");
+    }
+    await this.runScan(this.client);
+  }
+
+  diagnostics(): Diagnostics {
+    return {
+      status: this.status,
+      homeserverVersion: this.homeserverVersion,
+      projectId: this.session?.projectId,
+      userGroup: this.session?.userGroup,
+      roomCount: this.project?.rooms.length ?? 0,
+      deviceCount: this.project?.devices.length ?? 0,
+      datapointCount: this.project?.datapoints.length ?? 0,
+      unknownTemplateCount: this.project?.unknownTemplates.length ?? 0,
+      unresolvedConnectCount: this.project?.unresolvedConnects.length ?? 0,
+      pluginInstanceCount: this.project?.plugins.length ?? 0,
+      restAvailable: this.restAvailable,
+      lastScanAt: this.lastScanAt,
+      lastReconnectAt: this.lastReconnectAt,
+      lastError: this.lastError,
+    };
+  }
+
+  private async openSession(isReconnect: boolean): Promise<void> {
+    this.setStatus(isReconnect ? "reconnecting" : "connecting");
+    const client = new QcClient(this.config, this.logger);
+    this.client = client;
+    let sessionTimer: ReturnType<typeof setTimeout> | undefined;
+    const sessionPromise = new Promise<QcSession>((resolve, reject) => {
+      sessionTimer = setTimeout(
+        () => reject(new ConnectionError("Timed out waiting for type 93")),
+        10_000,
+      );
+      client.once("session", (session) => {
+        if (sessionTimer) {
+          clearTimeout(sessionTimer);
+          sessionTimer = undefined;
+        }
+        resolve(session);
+      });
+    });
+    client.on("message", (message) => this.onMessage(message));
+    client.on("error", (error: Error) => {
+      this.lastError = error.message;
+      this.lastFailureRetryable = !isGiraError(error) || error.retryable;
+      this.setStatus("error");
+      this.emitRuntime({ type: "error", message: this.lastError });
+    });
+    client.on("close", () => {
+      if (!this.closed && this.lastFailureRetryable) {
+        this.scheduleReconnect();
+      }
+    });
+    try {
+      await client.connect();
+      this.setStatus("authenticating");
+      const session = await sessionPromise;
+      const previousProjectId = this.session?.projectId;
+      this.session = session;
+      this.emitRuntime({ type: "session", projectId: session.projectId });
+      const shouldReload =
+        !this.project || previousProjectId !== session.projectId || isReconnect === false;
+      if (shouldReload || previousProjectId !== session.projectId) {
+        this.setStatus("loading_project");
+        const files = await downloadDiscoveryFiles(this.config, session, this.logger);
+        this.project = buildProject(session, files);
+        const rest = await maybeMergeRest(this.config, this.project, this.logger);
+        this.project = rest.project;
+        this.restAvailable = rest.restAvailable;
+        this.emitRuntime({ type: "project", project: this.project });
+      }
+      await this.runScan(client);
+      this.backoff = MIN_BACKOFF_MS;
+      this.lastFailureRetryable = true;
+      if (isReconnect) {
+        this.lastReconnectAt = new Date().toISOString();
+      }
+    } catch (error) {
+      if (sessionTimer) {
+        clearTimeout(sessionTimer);
+        sessionTimer = undefined;
+      }
+      this.lastError = error instanceof Error ? error.message : "connect failed";
+      this.lastFailureRetryable = !isGiraError(error) || error.retryable;
+      this.setStatus("error");
+      this.emitRuntime({ type: "error", message: this.lastError });
+      client.disconnect();
+      if (!this.closed && this.autoReconnect && this.lastFailureRetryable) {
+        this.scheduleReconnect();
+      }
+      throw error;
+    }
+  }
+
+  private async runScan(client: QcClient): Promise<void> {
+    this.setStatus("scanning");
+    await new Promise<void>((resolve, reject) => {
+      this.scanWaiter = {
+        resolve,
+        reject,
+        timer: setTimeout(
+          () => reject(new DiscoveryError("Timed out waiting for type 95")),
+          SCAN_TIMEOUT_MS,
+        ),
+      };
+      client.requestScan();
+    }).finally(() => {
+      if (this.scanWaiter) {
+        clearTimeout(this.scanWaiter.timer);
+        this.scanWaiter = undefined;
+      }
+    });
+    this.lastScanAt = new Date().toISOString();
+    this.setStatus("ready");
+    this.emitRuntime({ type: "ready" });
+  }
+
+  private onMessage(message: QcDecoded): void {
+    if (message.type === 2 && "ko" in message) {
+      this.values.set(message.ko, message.value);
+      this.emitRuntime({ type: "state", ko: message.ko, value: message.value, source: "scan" });
+      return;
+    }
+    if (message.type === 1 && "ko" in message) {
+      this.values.set(message.ko, message.value);
+      this.emitRuntime({ type: "state", ko: message.ko, value: message.value, source: "live" });
+      return;
+    }
+    if (message.type === 95) {
+      this.scanWaiter?.resolve();
+    }
+  }
+
+  private assertWritable(capability: Capability): void {
+    if (!capability.writable || !capability.ko) {
+      throw new WriteRejectedError(`Capability ${capability.id} is not writable`);
+    }
+  }
+
+  private scheduleReconnect(): void {
+    if (this.closed || !this.autoReconnect || this.reconnectTimer) {
+      return;
+    }
+    this.setStatus("reconnecting");
+    const delay = this.backoff;
+    this.backoff = Math.min(this.backoff * 2, MAX_BACKOFF_MS);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = undefined;
+      void this.openSession(true).catch((error) => {
+        this.logger.warn("Reconnect failed", {
+          error: error instanceof Error ? error.message : "unknown",
+        });
+      });
+    }, delay);
+  }
+
+  private setStatus(status: ConnectionStatus): void {
+    this.status = status;
+    this.emitRuntime({ type: "status", status });
+  }
+
+  private emitRuntime(event: RuntimeEvent): void {
+    this.emit("runtime", event);
+  }
+}
+
+export function encodeCapabilityValue(
+  capability: Capability,
+  value: string | number | boolean,
+): string | number {
+  if (typeof value === "boolean") {
+    return value ? 1 : 0;
+  }
+  if (capability.kind === "on" || capability.kind === "binary") {
+    if (value === "true" || value === "on") return 1;
+    if (value === "false" || value === "off") return 0;
+  }
+  return value;
+}

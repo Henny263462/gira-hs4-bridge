@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+  <template id="1-101_1">
+    <panel>
+      <action_down type="toggle" slot="switch"/>
+      <value_slot slot="switch_rm"/>
+    </panel>
+  </template>
+  <template id="0-1_3">
+    <panel>
+      <action_down type="toggle" slot="dim_s"/>
+      <action_num slot="dim_val"/>
+      <action_down type="step_down" slot="dim_d"/>
+      <action_up type="step_up" slot="dim_d"/>
+      <slide slot="dim_val"/>
+    </panel>
+  </template>
+  <template id="0-3_2">
+    <panel>
+      <action_down type="set" slot="jal_lz"/>
+      <action_down type="set" slot="jal_kz"/>
+      <action_down type="action_up" slot="jal_lz"/>
+      <action_down type="action_down" slot="jal_lz"/>
+    </panel>
+  </template>
+  <template id="0-4">
+    <panel>
+      <value_slot slot="temp_ist"/>
+      <action_num slot="temp_soll"/>
+    </panel>
+  </template>
+  <template id="0-10_1">
+    <panel>
+      <action_down type="sc_recall" slot="scene_val"/>
+      <action_down type="sc_learn" slot="scene_val"/>
+    </panel>
+  </template>
+  <template id="0-15_4">
+    <panel>
+      <action_down type="toggle" slot="slot_bin_write"/>
+      <value_slot slot="slot_bin_read"/>
+    </panel>
+  </template>
+  <template id="5-8">
+    <panel>
+      <value_slot slot="win_status"/>
+    </panel>
+  </template>
+  <template id="5-25">
+    <panel>
+      <action_down type="set" slot="Taster"/>
+    </panel>
+  </template>
+  <template id="5-21">
+    <panel/>
+  </template>
+  <template id="1-8_1">
+    <panel>
+      <action_num slot="Basissollwert"/>
+      <action_num slot="temp_soll"/>
+      <value_slot slot="temp_ist"/>
+    </panel>
+  </template>
+  <template id="1-125">
+    <panel>
+      <action_num slot="slot_value"/>
+    </panel>
+  </template>
+  <template id="9-99_1">
+    <panel>
+      <action_down type="set" slot="slot_x"/>
+      <value_slot slot="slot_x"/>
+    </panel>
+  </template>
+</templates>

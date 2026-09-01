@@ -1,0 +1,43 @@
+{
+  "name": "@gira-hs/server",
+  "version": "0.1.0",
+  "description": "Standalone Gira HomeServer bridge daemon with REST, WebSocket, and web UI.",
+  "bin": {
+    "gira-hs-server": "./dist/index.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "dev": "node --watch --experimental-strip-types src/index.ts",
+    "pack": "vp pack",
+    "build": "vp pack",
+    "test": "vp test",
+    "check": "vp check",
+    "start": "node dist/index.mjs"
+  },
+  "dependencies": {
+    "@gira-hs/api-contract": "workspace:*",
+    "@gira-hs/model": "workspace:*",
+    "@gira-hs/runtime": "workspace:*",
+    "@hono/node-server": "catalog:",
+    "hono": "catalog:",
+    "ws": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@gira-hs/protocol": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/ws": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

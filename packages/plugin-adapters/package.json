@@ -1,0 +1,29 @@
+{
+  "name": "@gira-hs/plugin-adapters",
+  "version": "0.1.0",
+  "description": "Defensive QuadClient plugin inventory. Never loads or executes Gira plugin DLLs.",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "pack": "vp pack",
+    "build": "vp pack",
+    "test": "vp test",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "@gira-hs/model": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

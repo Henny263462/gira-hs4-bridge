@@ -1,0 +1,200 @@
+import { EventEmitter } from "node:events";
+import type { IncomingMessage } from "node:http";
+import { Agent as HttpsAgent } from "node:https";
+import WebSocket from "ws";
+import { AuthenticationError, ConnectionError, ProtocolError, TlsError } from "@gira-hs/model";
+import type { ConnectionConfig, Logger, QcSession } from "@gira-hs/model";
+import {
+  decodeFrame,
+  decodeMessage,
+  encodeScanRequest,
+  encodeTimePing,
+  encodeWrite,
+  QC_TYPE,
+} from "./codec.ts";
+import type { QcDecoded } from "./codec.ts";
+import { createTlsOptions } from "./tls.ts";
+
+export type QcClientEvents = {
+  message: [QcDecoded];
+  session: [QcSession];
+  close: [code: number, reason: string];
+  error: [error: Error];
+  ping: [];
+};
+
+const WATCHDOG_MS = 25_000;
+const PING_INTERVAL_MS = 20_000;
+
+export class QcClient extends EventEmitter {
+  private socket: WebSocket | undefined;
+  private watchdog: ReturnType<typeof setInterval> | undefined;
+  private pingTimer: ReturnType<typeof setInterval> | undefined;
+  private lastActivity = 0;
+
+  constructor(
+    private readonly config: ConnectionConfig,
+    private readonly logger: Logger,
+  ) {
+    super();
+    // EventEmitter throws uncaught if "error" is emitted with no listeners.
+    this.on("error", (error: Error) => {
+      this.logger.warn("QC client error", { error: error.message });
+    });
+  }
+
+  async connect(): Promise<void> {
+    const url = `wss://${this.config.host}:${this.config.port}/quad/ws`;
+    const tls = createTlsOptions(this.config.host, this.config.tls);
+    const authorization = `Basic ${Buffer.from(`${this.config.username}:${this.config.password}`, "utf8").toString("base64")}`;
+
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const succeed = (): void => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      const fail = (error: Error): void => {
+        if (settled) return;
+        settled = true;
+        reject(error);
+      };
+      const socket = new WebSocket(url, {
+        agent: new HttpsAgent(tls),
+        headers: { Authorization: authorization },
+      });
+      this.socket = socket;
+
+      const onUpgradeError = (response: IncomingMessage): void => {
+        if (response.statusCode === 401 || response.statusCode === 403) {
+          fail(new AuthenticationError(`WebSocket upgrade HTTP ${response.statusCode}`));
+          return;
+        }
+        fail(new ConnectionError(`WebSocket upgrade HTTP ${response.statusCode ?? 0}`));
+      };
+
+      socket.once("unexpected-response", (_req, response) => {
+        onUpgradeError(response);
+      });
+
+      socket.once("open", () => {
+        this.lastActivity = Date.now();
+        this.startKeepalive();
+        this.logger.info("QC WebSocket connected", {
+          host: this.config.host,
+          port: this.config.port,
+        });
+        succeed();
+      });
+
+      socket.on("message", (data, isBinary) => {
+        this.lastActivity = Date.now();
+        const buffer = Array.isArray(data)
+          ? Buffer.concat(data)
+          : Buffer.isBuffer(data)
+            ? data
+            : Buffer.from(data as ArrayBuffer);
+        void isBinary;
+        try {
+          const envelope = decodeFrame(buffer);
+          if (envelope.type === QC_TYPE.IGNORED) {
+            this.logger.debug("Ignoring QC type 99");
+            return;
+          }
+          const decoded = decodeMessage(envelope);
+          this.logger.debug("QC message", { type: envelope.type });
+          this.emit("message", decoded);
+          if (decoded.type === 93 && "session" in decoded) {
+            this.emit("session", decoded.session);
+          }
+        } catch (error) {
+          this.emit(
+            "error",
+            error instanceof Error ? error : new ProtocolError("QC decode failed"),
+          );
+        }
+      });
+
+      socket.on("ping", () => {
+        this.lastActivity = Date.now();
+        this.emit("ping");
+        this.sendBuffer(encodeTimePing());
+      });
+
+      socket.on("error", (error) => {
+        const wrapped =
+          error instanceof Error && /fingerprint|certificate|SSL|TLS/i.test(error.message)
+            ? new TlsError(error.message, { cause: error })
+            : new ConnectionError("QC WebSocket error", { cause: error });
+        if (!settled) {
+          fail(wrapped);
+          return;
+        }
+        this.emit("error", wrapped);
+      });
+
+      socket.on("close", (code, reason) => {
+        this.stopKeepalive();
+        this.emit("close", code, reason.toString("utf8"));
+      });
+    });
+  }
+
+  disconnect(): void {
+    this.stopKeepalive();
+    this.socket?.close();
+    this.socket = undefined;
+  }
+
+  get connected(): boolean {
+    return this.socket?.readyState === WebSocket.OPEN;
+  }
+
+  requestScan(): void {
+    this.sendBuffer(encodeScanRequest());
+  }
+
+  writeKo(ko: string, value: string | number): void {
+    this.sendBuffer(encodeWrite(ko, value));
+  }
+
+  sendTimePing(): void {
+    this.sendBuffer(encodeTimePing());
+  }
+
+  private sendBuffer(data: Buffer): void {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
+      throw new ConnectionError("QC WebSocket is not open");
+    }
+    this.socket.send(data);
+  }
+
+  private startKeepalive(): void {
+    this.stopKeepalive();
+    this.pingTimer = setInterval(() => {
+      if (this.socket?.readyState === WebSocket.OPEN) {
+        this.socket.ping();
+      }
+    }, PING_INTERVAL_MS);
+    this.watchdog = setInterval(() => {
+      if (Date.now() - this.lastActivity > WATCHDOG_MS) {
+        this.logger.warn("QC watchdog timeout, closing socket");
+        this.socket?.terminate();
+      }
+    }, 5_000);
+  }
+
+  private stopKeepalive(): void {
+    if (this.watchdog) {
+      clearInterval(this.watchdog);
+      this.watchdog = undefined;
+    }
+    if (this.pingTimer) {
+      clearInterval(this.pingTimer);
+      this.pingTimer = undefined;
+    }
+  }
+}
+
+export type QcClientEventMap = QcClientEvents;

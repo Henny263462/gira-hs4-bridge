@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<plugins>
+  <plugin_class class="hs_client_camera.QuadCamera" assembly="hs_client_camera_client.dll" design="4"/>
+  <plugin_instance class="hs_client_camera.QuadCamera" group="1" visibleinqc="1" project="synthetic" userdef=""/>
+</plugins>

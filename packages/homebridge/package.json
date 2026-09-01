@@ -1,0 +1,53 @@
+{
+  "name": "homebridge-gira-hs",
+  "version": "0.1.0",
+  "description": "Homebridge dynamic platform for Gira HomeServer 4.13 QuadClient.",
+  "keywords": [
+    "gira",
+    "homebridge-plugin",
+    "homekit",
+    "homeserver"
+  ],
+  "files": [
+    "dist",
+    "homebridge.cjs",
+    "config.schema.json"
+  ],
+  "type": "module",
+  "main": "./homebridge.cjs",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./homebridge.cjs",
+      "types": "./dist/index.d.cts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "pack": "vp pack",
+    "build": "vp pack",
+    "test": "vp test",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "@gira-hs/integration-sdk": "workspace:*",
+    "@gira-hs/model": "workspace:*",
+    "@gira-hs/runtime": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "homebridge": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "homebridge": "^1.8.0 || ^2.0.0"
+  },
+  "engines": {
+    "homebridge": "^1.8.0 || ^2.0.0",
+    "node": ">=20"
+  },
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.cts"
+}

@@ -1,0 +1,30 @@
+{
+  "name": "@gira-hs/integration-sdk",
+  "version": "0.1.0",
+  "description": "Integration SDK for Gira HomeServer runtimes. No Homebridge dependency.",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "pack": "vp pack",
+    "build": "vp pack",
+    "test": "vp test",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "@gira-hs/model": "workspace:*",
+    "@gira-hs/runtime": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

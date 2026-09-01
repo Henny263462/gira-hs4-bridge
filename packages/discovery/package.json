@@ -1,0 +1,34 @@
+{
+  "name": "@gira-hs/discovery",
+  "version": "0.1.0",
+  "description": "HomeServer discovery: project download, parse, visibility, capabilities, optional REST merge.",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "pack": "vp pack",
+    "build": "vp pack",
+    "test": "vp test",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "@gira-hs/model": "workspace:*",
+    "@gira-hs/plugin-adapters": "workspace:*",
+    "@gira-hs/project-parser": "workspace:*",
+    "@gira-hs/protocol": "workspace:*",
+    "@gira-hs/rest-client": "workspace:*",
+    "@gira-hs/template-catalog": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

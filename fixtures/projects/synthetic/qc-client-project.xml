@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project>
+  <header>
+    <temp_in tag="1001"/>
+    <temp_out tag="0"/>
+  </header>
+  <users>
+    <user id="1" group="1" name="lab-user"/>
+  </users>
+  <usergroups>
+    <usergroup id="1" name="users"/>
+  </usergroups>
+  <menu>
+    <mnu_item group="1" visibleinqc="1">
+      <state tag="2001"/>
+      <cmd type="room" value="10"/>
+    </mnu_item>
+  </menu>
+  <rooms>
+    <floor uid="f1" parent="0" txt="Ground" group="1" visible="1" visibleinqc="1" visibleiniphone="1" visibleinandroid="1"/>
+    <room id="10" parent="f1" txt="Lab" device_group="g10" group="1" visible="1" visibleinqc="1" visibleiniphone="1" visibleinandroid="1"/>
+    <room id="11" parent="f1" txt="Hidden Room" device_group="g11" group="1" visible="1" visibleinqc="0" visibleiniphone="1" visibleinandroid="1"/>
+  </rooms>
+  <uhren>
+    <uhr id="1" key="1000000001"/>
+  </uhren>
+  <tags>
+    <tag id="2242" ko="2242"/>
+    <tag id="3001" ko="3001"/>
+    <tag id="3002" ko="3002"/>
+    <tag id="3003" ko="3003"/>
+    <tag id="4001" ko="4001"/>
+    <tag id="4002" ko="4002"/>
+    <tag id="5001" ko="5001"/>
+    <tag id="6001" ko="6001"/>
+    <tag id="7001" ko="7001"/>
+    <tag id="8001" ko="8001"/>
+    <tag id="9001" ko="9001"/>
+    <tag id="1001" ko="1001"/>
+    <tag id="2001" ko="2001"/>
+    <tag id="1101" ko="1101"/>
+  </tags>
+  <device_groups>
+    <device_group id="g10">
+      <device id="101" pid="0" text="Lab Light" group="1" visibleinqc="1"/>
+      <device id="102" pid="101" text="Lab Dimmer" group="1" visibleinqc="1"/>
+      <device id="103" pid="102" text="Lab Blind" group="1" visibleinqc="1"/>
+      <device id="104" pid="103" text="Lab Heat" group="1" visibleinqc="1"/>
+      <device id="105" pid="104" text="Lab Scene" group="1" visibleinqc="1"/>
+      <device id="106" pid="105" text="Lab Binary" group="1" visibleinqc="1"/>
+      <device id="107" pid="106" text="Lab Window" group="1" visibleinqc="1"/>
+      <device id="108" pid="107" text="Lab Button" group="1" visibleinqc="1"/>
+      <device id="109" pid="108" text="Unknown Widget" group="1" visibleinqc="1"/>
+      <device id="0" pid="109" text="To Hidden Room" group="1" visibleinqc="1" roomID="11"/>
+      <device id="110" pid="0" text="Hidden Placement" group="1" visibleinqc="0"/>
+      <device id="111" pid="110" text="Lab Setpoint" group="1" visibleinqc="1"/>
+      <device id="112" pid="111" text="Visual Block" group="1" visibleinqc="1"/>
+      <device id="113" pid="112" text="Numeric Value" group="1" visibleinqc="1"/>
+    </device_group>
+  </device_groups>
+  <devices>
+    <device id="101" txt="Functions\Light" symbol="" template="1-101_1">
+      <connect slot="switch" tag="2242"/>
+      <connect slot="switch_rm" tag="2242"/>
+    </device>
+    <device id="102" txt="Functions\Dimmer" symbol="" template="0-1_3">
+      <connect slot="dim_s" tag="3001"/>
+      <connect slot="dim_val" tag="3002"/>
+      <connect slot="dim_d" tag="3003"/>
+    </device>
+    <device id="103" txt="Functions\Blind" symbol="" template="0-3_2">
+      <connect slot="jal_lz" tag="4001"/>
+      <connect slot="jal_kz" tag="4002"/>
+    </device>
+    <device id="104" txt="Functions\Heat" symbol="" template="0-4">
+      <connect slot="temp_ist" tag="5001"/>
+      <connect slot="temp_soll" tag="1101"/>
+    </device>
+    <device id="105" txt="Functions\Scene" symbol="" template="0-10_1">
+      <connect slot="scene_val" id="55"/>
+    </device>
+    <device id="106" txt="Functions\Binary" symbol="" template="0-15_4">
+      <connect slot="slot_bin_write" tag="6001"/>
+      <connect slot="slot_bin_read" tag="6001"/>
+    </device>
+    <device id="107" txt="Functions\Window" symbol="" template="5-8">
+      <connect slot="win_status" tag="7001"/>
+    </device>
+    <device id="108" txt="Functions\Button" symbol="" template="5-25">
+      <connect slot="Taster" tag="8001"/>
+    </device>
+    <device id="109" txt="Functions\Custom" symbol="" template="9-99_1">
+      <connect slot="slot_x" tag="9001"/>
+    </device>
+    <device id="110" txt="Functions\Hidden" symbol="" template="1-101_1">
+      <connect slot="switch" tag="2242"/>
+    </device>
+    <device id="111" txt="Functions\Setpoint" symbol="" template="1-8_1">
+      <connect slot="Basissollwert" tag="99991"/>
+      <connect slot="temp_soll" tag="99992"/>
+      <connect slot="temp_ist" tag="99993"/>
+    </device>
+    <device id="112" txt="Functions\Visual" symbol="" template="5-21"/>
+    <device id="113" txt="Functions\Numeric" symbol="" template="1-125">
+      <connect slot="slot_value" tag="1001"/>
+      <set parameter="par_modify" value="1"/>
+    </device>
+  </devices>
+  <info>
+    <template id="1-101" version="1"/>
+    <template id="0-1" version="1"/>
+    <plugin class="hs_client_camera.QuadCamera" version="1"/>
+  </info>
+</project>

@@ -1,0 +1,9 @@
+{
+  "sessionKey": "synthetic-session-key",
+  "projectID": "synthetic-project-1",
+  "userGroup": 1,
+  "isSystemUser": false,
+  "hasNormalPassword": true,
+  "systemPassword": "",
+  "systemID": "synthetic-system"
+}

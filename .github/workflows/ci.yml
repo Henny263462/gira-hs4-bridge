@@ -18,5 +18,45 @@ jobs:
       - run: vp install --frozen-lockfile
       - run: vp check
       - run: vp test
-      - run: vp run -r --filter "./packages/*" pack
+      - run: vp run -r pack
       - run: vp run -r build
+
+  smoke:
+    runs-on: ubuntu-latest
+    needs: ci
+    steps:
+      - uses: actions/checkout@v5
+      - uses: voidzero-dev/setup-vp@v1.18.0
+        with:
+          node-version: "24"
+          cache: true
+          run-install: false
+      - run: vp install --frozen-lockfile
+      - run: vp run -r pack
+      - run: vp run --filter ./apps/web build
+      - name: Homebridge package smoke
+        run: |
+          set -euo pipefail
+          vp run --filter ./packages/homebridge pack
+          cd packages/homebridge
+          tarball=$(npm pack --pack-destination /tmp)
+          work=$(mktemp -d)
+          cd "$work"
+          npm init -y >/dev/null
+          npm install homebridge "/tmp/$tarball"
+          node -e "require('homebridge-gira-hs')"
+      - name: Docker smoke
+        run: |
+          set -euo pipefail
+          docker build -t gira-hs-bridge:ci .
+          cid=$(docker run -d -e GIRA_HS_BIND=0.0.0.0 -p 8787:8787 gira-hs-bridge:ci)
+          trap "docker logs $cid || true; docker rm -f $cid" EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8787/api/v1/auth/status >/tmp/status.json; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q setupRequired /tmp/status.json
+          curl -fsS http://127.0.0.1:8787/ | grep -q "<html"
+          curl -fsS -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/login | grep -qE "200|304"

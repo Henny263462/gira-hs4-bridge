@@ -9,12 +9,28 @@ export {
   decodeSession,
 } from "./codec.ts";
 export type { QcEnvelope, QcDecoded, QcValueMessage, QcType } from "./codec.ts";
-export { createTlsOptions, normalizeFingerprint, sha256Fingerprint } from "./tls.ts";
-export { HsHttpClient } from "./http.ts";
+export {
+  createTlsOptions,
+  createPinnedHttpsAgent,
+  normalizeFingerprint,
+  sha256Fingerprint,
+  fingerprintsEqual,
+  assertTlsPeer,
+  assertTrustedCertificate,
+  isTlsFailure,
+} from "./tls.ts";
+export { HsHttpClient, HTTP_LIMITS, maxBytesForPath } from "./http.ts";
 export type { HsHttpRequest, HsHttpResponse } from "./http.ts";
 export { QcClient } from "./qc-client.ts";
-export { parseXml, assertSafeXml, childrenNamed, descendant, descendants } from "./safe-xml.ts";
-export type { XmlElement } from "./safe-xml.ts";
+export {
+  parseXml,
+  assertSafeXml,
+  childrenNamed,
+  descendant,
+  descendants,
+  XML_LIMITS,
+} from "./safe-xml.ts";
+export type { XmlElement, XmlLimits } from "./safe-xml.ts";
 export { unzipSafely, sanitizeZipPath } from "./safe-zip.ts";
 export { FakeHomeServer } from "./fake-homeserver.ts";
 export type { FakeHomeServerOptions, FakeHomeServerInfo } from "./fake-homeserver.ts";

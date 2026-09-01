@@ -1,19 +1,30 @@
+<script>
+  import { api } from "$lib/api";
+
+  let items = $state([]);
+  let hostMode = $state("");
+  let embedded = $state(false);
+
+  void api("/api/v1/integrations").then((value) => {
+    items = value.items ?? [];
+    hostMode = value.hostMode ?? "";
+    embedded = Boolean(value.embeddedServer);
+  });
+</script>
+
 <h1>Integrations</h1>
-<p class="lead">HomeKit is available through the Homebridge plugin. Other platforms are documented, not shipped.</p>
+<p class="lead">Every distribution embeds the same product host: API, authentication, and this UI.</p>
+
+{#if hostMode}
+  <p class="muted">Running as <strong>{hostMode}</strong>{embedded ? " with an embedded management server." : "."}</p>
+{/if}
+
 <div class="grid">
-  <section class="card">
-    <h2>Homebridge</h2>
-    <span class="pill">Available</span>
-    <p class="muted">Package <code>homebridge-gira-hs</code>. Dynamic platform, no standalone server required.</p>
-  </section>
-  <section class="card">
-    <h2>Home Assistant</h2>
-    <span class="pill">Coming Soon</span>
-    <p class="muted">See docs/integrations/home-assistant.md</p>
-  </section>
-  <section class="card">
-    <h2>ioBroker</h2>
-    <span class="pill">Coming Soon</span>
-    <p class="muted">See docs/integrations/iobroker.md</p>
-  </section>
+  {#each items as item}
+    <section class="card">
+      <h2>{item.name}</h2>
+      <span class="pill">{item.status === "coming_soon" ? "Coming Soon" : item.status === "active" ? "Active" : "Available"}</span>
+      <p class="muted">{item.detail}</p>
+    </section>
+  {/each}
 </div>

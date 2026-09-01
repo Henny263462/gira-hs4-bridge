@@ -1,6 +1,16 @@
 # Server API
 
-Versioniertes HTTP/WebSocket-API unter `/api/v1`. OpenAPI: `packages/api-contract/openapi.yaml`.
+Versioniertes HTTP/WebSocket-API unter `/api/v1`. OpenAPI: `packages/api-contract/openapi.yaml`. Typen: `@gira-hs/api-contract`.
+
+## Auth
+
+- `GET /api/v1/auth/status`
+- `POST /api/v1/auth/setup`
+- `POST /api/v1/auth/login`
+- `POST /api/v1/auth/logout`
+- `POST /api/v1/auth/change-password`
+
+Nach dem ersten Admin sind alle übrigen Endpunkte session-geschützt, inklusive WebSocket.
 
 ## HTTP
 
@@ -13,6 +23,7 @@ Versioniertes HTTP/WebSocket-API unter `/api/v1`. OpenAPI: `packages/api-contrac
 - `POST /api/v1/discovery/rescan`
 - `PUT /api/v1/devices/:id/capabilities/:capability`
 - `GET /api/v1/diagnostics`
+- `GET /api/v1/integrations`
 - `GET /api/v1/connections`
 - `PUT /api/v1/connections`
 
@@ -24,8 +35,8 @@ Fehler:
 
 ## WebSocket `GET /api/v1/ws`
 
-Events: `connection`, `state`, `project`, `discovery`.
+Diskriminierte Events: `connection`, `state`, `device`, `project`, `discovery`, `diagnostics`.
 
 ## Sicherheit
 
-Standard-Bind `127.0.0.1`. Bei Bind außerhalb von Loopback ist `GIRA_HS_ACCESS_TOKEN` Pflicht.
+Standard-Bind `127.0.0.1`. Session-Cookie + CSRF + Origin. Siehe [authentication.md](authentication.md).

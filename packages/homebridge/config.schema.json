@@ -6,15 +6,24 @@
     "type": "object",
     "properties": {
       "name": { "title": "Name", "type": "string", "default": "Gira HomeServer" },
-      "host": { "title": "Host", "type": "string", "required": true },
+      "host": { "title": "Host (legacy, migrated into the UI)", "type": "string" },
       "port": { "title": "Port", "type": "integer", "default": 443 },
-      "username": { "title": "Username", "type": "string", "required": true },
-      "password": { "title": "Password", "type": "string", "required": true },
+      "username": { "title": "Username (legacy)", "type": "string" },
+      "password": { "title": "Password (legacy)", "type": "string" },
       "tls": {
         "title": "TLS",
         "type": "object",
         "properties": {
           "fingerprint": { "title": "SHA-256 fingerprint", "type": "string" }
+        }
+      },
+      "management": {
+        "title": "Embedded management UI",
+        "type": "object",
+        "properties": {
+          "enabled": { "title": "Enable management UI", "type": "boolean", "default": true },
+          "bind": { "title": "Bind address", "type": "string", "default": "127.0.0.1" },
+          "port": { "title": "Port", "type": "integer", "default": 8787 }
         }
       }
     }

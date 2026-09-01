@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "vp build",
+    "build": "vp build && node ../../scripts/copy-web.mjs",
     "preview": "vp preview",
     "check": "vp check"
   },

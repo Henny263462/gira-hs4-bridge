@@ -6,5 +6,19 @@ export default defineConfig({
     format: ["esm", "cjs"],
     dts: { tsgo: true },
     exports: true,
+    platform: "node",
+    deps: {
+      neverBundle: ["homebridge"],
+      onlyBundle: false,
+      alwaysBundle: [
+        /^@gira-hs\//,
+        "hono",
+        "@hono/node-server",
+        "@noble/hashes",
+        "ws",
+        "zod",
+        "selfsigned",
+      ],
+    },
   },
 });

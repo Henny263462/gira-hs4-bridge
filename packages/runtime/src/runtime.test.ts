@@ -117,4 +117,25 @@ describe("runtime fake HomeServer scenario", () => {
     expect(runtime.status).toBe("error");
     await runtime.disconnect();
   });
+
+  it("leaves scanning after a scan timeout", async () => {
+    fake.holdScan = true;
+    const info = fake.address;
+    const runtime = new GiraRuntime(
+      {
+        id: "timeout",
+        name: "Lab",
+        host: info.host,
+        port: info.port,
+        username: fake.username,
+        password: fake.password,
+        tls: { fingerprintSha256: info.fingerprint },
+      },
+      { logger: silentLogger, autoReconnect: false, scanTimeoutMs: 200 },
+    );
+    await expect(runtime.connect()).rejects.toThrow(/Timed out waiting for type 95/);
+    expect(runtime.status).toBe("error");
+    fake.holdScan = false;
+    await runtime.disconnect();
+  });
 });

@@ -39,6 +39,7 @@ export class FakeHomeServer {
   values: Record<string, { value: string | number; isString?: boolean }>;
   designId: string;
   writes: Array<{ ko: string; value: string }> = [];
+  holdScan = false;
 
   private server: Server | undefined;
   private wss: WebSocketServer | undefined;
@@ -154,15 +155,48 @@ export class FakeHomeServer {
 
   private handleHttp(req: IncomingMessage, res: ServerResponse): void {
     const url = new URL(req.url ?? "/", "https://127.0.0.1");
-    const session = decodeURIComponent(url.search.replace(/^\?/, ""));
-    if (session && session !== this.sessionKey) {
+    const query = url.search.replace(/^\?/, "");
+    if (query && !query.includes("=") && query !== this.sessionKey) {
       res.statusCode = 401;
       res.end("invalid session");
       return;
     }
 
+    if (req.method === "POST" && url.pathname === "/api/v2/clients") {
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ token: "rest-token-lab" }));
+      return;
+    }
+
+    if (url.pathname === "/api/v2/uiconfig") {
+      const token = url.searchParams.get("token");
+      if (token !== "rest-token-lab") {
+        res.statusCode = 401;
+        res.end(JSON.stringify({ error: "invalidAuth" }));
+        return;
+      }
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/json");
+      res.end(
+        JSON.stringify({
+          uid: "uiconfig-1",
+          functions: [
+            {
+              uid: "f101",
+              displayName: "Lab Light",
+              functionType: "de.gira.schema.functions.Switch",
+              dataPoints: [{ uid: "a2242", name: "OnOff", canRead: true, canWrite: true }],
+            },
+          ],
+        }),
+      );
+      return;
+    }
+
     const map: Record<string, string | undefined> = {
       "/quad/client/client_project.xml": this.projectXml,
+      "/quad/client/config.xml": `<config><design key="${this.designId}"/></config>`,
       [`/quad/client/design_${this.designId}/client_templates.xml`]: this.templatesXml,
       "/quad/client/quad_plugin.xml": this.pluginXml,
       "/api/v2/": JSON.stringify({
@@ -174,7 +208,7 @@ export class FakeHomeServer {
 
     const body = map[url.pathname];
     if (body === undefined) {
-      res.statusCode = url.pathname.startsWith("/quad/") ? 404 : 404;
+      res.statusCode = 404;
       res.end("not found");
       return;
     }
@@ -190,6 +224,9 @@ export class FakeHomeServer {
     const raw = data.toString("utf8");
     const type = Number(raw.split("|")[0]);
     if (type === QC_TYPE.SCAN_REQUEST || raw.startsWith("94")) {
+      if (this.holdScan) {
+        return;
+      }
       for (const [ko, entry] of Object.entries(this.values)) {
         const isString = entry.isString ? "1" : "0";
         ws.send(encodeFrame(QC_TYPE.SCAN_VALUE, [ko, String(entry.value), isString]));

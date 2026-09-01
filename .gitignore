@@ -12,6 +12,8 @@ dist-ssr
 .svelte-kit
 .vite
 apps/web/build
+packages/homebridge/web
+packages/product-host/web
 *.local
 
 # dotenv / secrets

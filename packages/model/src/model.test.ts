@@ -3,6 +3,7 @@ import { deviceId, koId, parseDeviceId, parseKoId } from "./ids.ts";
 import { isVisible, parseGroupMask } from "./visibility.ts";
 import { redactQcFields, redactUrl } from "./redact.ts";
 import { templateFamily } from "./template-family.ts";
+import { isUsableCapability, isWritableCapability } from "./capabilities.ts";
 
 describe("ids", () => {
   it("builds stable device and KO identifiers", () => {
@@ -40,5 +41,32 @@ describe("template family", () => {
     expect(templateFamily("1-101_1")).toBe("1-101");
     expect(templateFamily("0-3_2")).toBe("0-3");
     expect(templateFamily("5-21")).toBe("5-21");
+  });
+});
+
+describe("capabilities", () => {
+  it("requires a resolved KO before a capability is usable", () => {
+    expect(
+      isUsableCapability({
+        id: "on:switch",
+        kind: "on",
+        slot: "switch",
+        operations: ["toggle"],
+        writable: true,
+      }),
+    ).toBe(false);
+    expect(
+      isWritableCapability(
+        {
+          id: "on:switch",
+          kind: "on",
+          slot: "switch",
+          ko: "2242",
+          operations: ["toggle"],
+          writable: true,
+        },
+        [{ id: "hs:ko:2242", ko: "2242", slot: "switch", readable: true, writable: true }],
+      ),
+    ).toBe(true);
   });
 });

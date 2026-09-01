@@ -76,6 +76,7 @@ export interface TlsConfig {
 export interface RestConfig {
   enabled: boolean;
   clientId?: string;
+  token?: string;
 }
 
 export interface Floor {
@@ -127,6 +128,7 @@ export interface Device {
   semanticType: SemanticType;
   restFunctionId?: string;
   restDisagrees?: boolean;
+  hidden?: boolean;
 }
 
 export interface Placement {
@@ -162,13 +164,19 @@ export interface DeviceState {
   updatedAt: string;
 }
 
+export type DesignSource = "config.xml" | "project.xml" | "probe" | "cached" | "unknown";
+
 export interface Project {
   id: string;
   projectId: string;
   userGroup: number;
   designId?: string;
+  designSource?: DesignSource;
   floors: Floor[];
   rooms: Room[];
+  /** All parsed device definitions, including hidden/orphan devices. */
+  deviceDefinitions: Device[];
+  /** Visible devices for integrations (at least one visible placement). */
   devices: Device[];
   placements: Placement[];
   datapoints: Datapoint[];
@@ -183,13 +191,17 @@ export interface Diagnostics {
   homeserverVersion?: string;
   projectId?: string;
   userGroup?: number;
+  designId?: string;
+  designSource?: DesignSource;
   roomCount: number;
   deviceCount: number;
+  hiddenDeviceCount: number;
   datapointCount: number;
   unknownTemplateCount: number;
   unresolvedConnectCount: number;
   pluginInstanceCount: number;
   restAvailable: boolean;
+  scanGeneration?: number;
   lastScanAt?: string;
   lastReconnectAt?: string;
   lastError?: string;

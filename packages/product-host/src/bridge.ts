@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
-import { createLogger, toErrorBody } from "@gira-hs/model";
-import type { ConnectionConfig, Logger } from "@gira-hs/model";
+import type { Logger } from "@gira-hs/model";
+import type { ConnectionConfig } from "@gira-hs/model";
 import { GiraRuntime } from "@gira-hs/runtime";
 import type { RuntimeEvent } from "@gira-hs/runtime";
 
@@ -31,6 +31,7 @@ export class BridgeManager extends EventEmitter {
     const existing = this.runtimes.get(config.id);
     if (existing) {
       await existing.disconnect();
+      this.runtimes.delete(config.id);
     }
     const runtime = new GiraRuntime(config, {
       logger: this.logger.child({ connection: config.id }),
@@ -47,11 +48,6 @@ export class BridgeManager extends EventEmitter {
   async disconnectAll(): Promise<void> {
     await Promise.all([...this.runtimes.values()].map((runtime) => runtime.disconnect()));
     this.runtimes.clear();
+    this.primaryId = undefined;
   }
 }
-
-export function createBridgeLogger(): Logger {
-  return createLogger({ name: "gira-hs-server", level: "info" });
-}
-
-export { toErrorBody };

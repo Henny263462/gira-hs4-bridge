@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vite-plus/test";
-import { buildProject } from "./discover.ts";
+import { afterAll, describe, expect, it } from "vite-plus/test";
+import { silentLogger } from "@gira-hs/model";
+import { FakeHomeServer } from "@gira-hs/protocol";
+import { buildProject, downloadDiscoveryFiles } from "./discover.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../");
 
@@ -45,10 +47,65 @@ describe("discovery", () => {
 
   it("keeps unresolved connects without guessing KOs", () => {
     expect(project.unresolvedConnects.length).toBeGreaterThan(0);
-    const scene = project.devices.find((device) => device.definitionId === "105");
-    expect(scene?.semanticType).toBe("scene");
-    expect(scene?.capabilities.some((cap) => cap.kind === "scene_recall" && !cap.writable)).toBe(
+    const sceneDef = project.deviceDefinitions.find((device) => device.definitionId === "105");
+    expect(sceneDef?.semanticType).toBe("scene");
+    expect(sceneDef?.capabilities.some((cap) => cap.kind === "scene_recall" && !cap.writable)).toBe(
       true,
     );
+    const scene = project.devices.find((device) => device.definitionId === "105");
+    expect(scene?.capabilities.some((cap) => cap.kind === "scene_recall" && cap.ko)).toBe(false);
+  });
+
+  it("keeps hidden and orphan devices in definitions but not in the export list", () => {
+    expect(project.deviceDefinitions.some((device) => device.definitionId === "110")).toBe(true);
+    expect(project.deviceDefinitions.some((device) => device.definitionId === "114")).toBe(true);
+    expect(project.devices.some((device) => device.definitionId === "110")).toBe(false);
+    expect(project.devices.some((device) => device.definitionId === "114")).toBe(false);
+    expect(project.rooms.map((room) => room.name)).not.toContain("Hidden Room");
+  });
+});
+
+describe("design resolution", () => {
+  const fake = new FakeHomeServer({
+    projectXml: readFileSync(
+      join(root, "fixtures/projects/synthetic/qc-client-project.xml"),
+      "utf8",
+    ),
+    templatesXml: readFileSync(
+      join(root, "fixtures/projects/synthetic/client-templates.xml"),
+      "utf8",
+    ),
+    designId: "7",
+  });
+
+  afterAll(async () => {
+    await fake.stop();
+  });
+
+  it("discovers a design id other than 4 from config.xml", async () => {
+    const info = await fake.start();
+    const files = await downloadDiscoveryFiles(
+      {
+        id: "lab",
+        name: "Lab",
+        host: info.host,
+        port: info.port,
+        username: fake.username,
+        password: fake.password,
+        tls: { fingerprintSha256: info.fingerprint },
+      },
+      {
+        sessionKey: fake.sessionKey,
+        projectId: fake.projectId,
+        userGroup: 1,
+        isSystemUser: false,
+        hasNormalPassword: true,
+        systemPasswordPresent: false,
+        systemId: "synthetic-system",
+      },
+      silentLogger,
+    );
+    expect(files.designId).toBe("7");
+    expect(files.designSource).toBe("config.xml");
   });
 });

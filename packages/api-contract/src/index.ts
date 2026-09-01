@@ -1,12 +1,41 @@
-import type { ConnectionStatus, Diagnostics, SemanticType } from "@gira-hs/model";
+import type { ConnectionStatus, DesignSource, Diagnostics, SemanticType } from "@gira-hs/model";
 
 export const API_VERSION = "v1";
 export const API_PREFIX = "/api/v1";
+
+export type ProductHostMode = "standalone" | "homebridge" | "home-assistant" | "iobroker";
+
+export type AuthRole = "admin";
+
+export interface AuthStatusResponse {
+  setupRequired: boolean;
+  authenticated: boolean;
+  username?: string;
+  role?: AuthRole;
+  hostMode: ProductHostMode;
+}
+
+export interface LoginBody {
+  username: string;
+  password: string;
+}
+
+export interface SetupBody {
+  username: string;
+  password: string;
+  passwordConfirm: string;
+}
+
+export interface ChangePasswordBody {
+  currentPassword: string;
+  newPassword: string;
+}
 
 export interface StatusResponse {
   status: ConnectionStatus;
   apiVersion: typeof API_VERSION;
   primaryConnectionId?: string;
+  hostMode: ProductHostMode;
 }
 
 export interface DeviceDto {
@@ -38,13 +67,66 @@ export interface DatapointDto {
   unresolved?: boolean;
 }
 
-export interface WsEvent {
-  type: "connection" | "state" | "device" | "project" | "discovery";
-  payload: Record<string, unknown>;
+export interface ConnectionDto {
+  id: string;
+  name: string;
+  host: string;
+  port: number;
+  username: string;
+  tls: { fingerprintSha256?: string };
+  rest?: { enabled: boolean; clientId?: string };
+  primary?: boolean;
 }
+
+export interface ConnectionWriteBody {
+  id?: string;
+  name: string;
+  host: string;
+  port?: number;
+  username: string;
+  password: string;
+  tls?: { fingerprintSha256?: string; caPem?: string };
+  rest?: { enabled: boolean; clientId?: string };
+  primary?: boolean;
+}
+
+export type WsEvent =
+  | { type: "connection"; payload: { status: ConnectionStatus; connectionId?: string } }
+  | {
+      type: "state";
+      payload: { ko: string; value: string | number; source: "scan" | "live"; generation?: number };
+    }
+  | { type: "device"; payload: { id: string; name: string; semanticType: SemanticType } }
+  | { type: "project"; payload: { projectId: string } }
+  | {
+      type: "discovery";
+      payload: { phase: "scanning" | "ready" | "error"; message?: string };
+    }
+  | {
+      type: "diagnostics";
+      payload: {
+        status: ConnectionStatus;
+        designId?: string;
+        designSource?: DesignSource;
+        projectId?: string;
+      };
+    };
 
 export interface CapabilityWriteBody {
   value: string | number | boolean;
+}
+
+export interface IntegrationDto {
+  id: "homebridge" | "home-assistant" | "iobroker" | "standalone";
+  name: string;
+  status: "active" | "available" | "coming_soon";
+  detail: string;
+}
+
+export interface IntegrationsResponse {
+  hostMode: ProductHostMode;
+  embeddedServer: boolean;
+  items: IntegrationDto[];
 }
 
 export type { Diagnostics };

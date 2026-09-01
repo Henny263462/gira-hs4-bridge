@@ -1,7 +1,7 @@
 {
   "name": "@gira-hs/api-contract",
   "version": "0.1.0",
-  "description": "Versioned /api/v1 HTTP and WebSocket contract for the standalone server.",
+  "description": "Versioned /api/v1 HTTP and WebSocket contract for the product host.",
   "files": [
     "dist",
     "src",

@@ -208,6 +208,9 @@ catalogs:
     '@hono/node-server':
       specifier: ^1.19.1
       version: 1.19.17
+    '@noble/hashes':
+      specifier: ^1.8.0
+      version: 1.8.0
     '@sveltejs/adapter-static':
       specifier: ^3.0.9
       version: 3.0.10
@@ -280,27 +283,12 @@ importers:
 
   apps/server:
     dependencies:
-      '@gira-hs/api-contract':
-        specifier: workspace:*
-        version: link:../../packages/api-contract
       '@gira-hs/model':
         specifier: workspace:*
         version: link:../../packages/model
-      '@gira-hs/runtime':
+      '@gira-hs/product-host':
         specifier: workspace:*
-        version: link:../../packages/runtime
-      '@hono/node-server':
-        specifier: 'catalog:'
-        version: 1.19.17(hono@4.13.5)
-      hono:
-        specifier: 'catalog:'
-        version: 4.13.5
-      ws:
-        specifier: 'catalog:'
-        version: 8.21.3
-      zod:
-        specifier: 'catalog:'
-        version: 4.5.4
+        version: link:../../packages/product-host
     devDependencies:
       '@gira-hs/protocol':
         specifier: workspace:*
@@ -308,9 +296,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
-      '@types/ws':
-        specifier: 'catalog:'
-        version: 8.18.1
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -403,17 +388,19 @@ importers:
         version: 0.3.0(@types/node@24.13.3)(@voidzero-dev/vite-plus-core@0.3.0(@types/node@24.13.3)(typescript@7.0.2))(svelte@5.57.0)(typescript@7.0.2)
 
   packages/homebridge:
-    dependencies:
-      '@gira-hs/integration-sdk':
-        specifier: workspace:*
-        version: link:../integration-sdk
+    devDependencies:
       '@gira-hs/model':
         specifier: workspace:*
         version: link:../model
+      '@gira-hs/product-host':
+        specifier: workspace:*
+        version: link:../product-host
+      '@gira-hs/protocol':
+        specifier: workspace:*
+        version: link:../protocol
       '@gira-hs/runtime':
         specifier: workspace:*
         version: link:../runtime
-    devDependencies:
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
@@ -476,6 +463,52 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite:
+        specifier: 'catalog:'
+        version: '@voidzero-dev/vite-plus-core@0.3.0(@types/node@24.13.3)(typescript@7.0.2)'
+      vite-plus:
+        specifier: 'catalog:'
+        version: 0.3.0(@types/node@24.13.3)(@voidzero-dev/vite-plus-core@0.3.0(@types/node@24.13.3)(typescript@7.0.2))(svelte@5.57.0)(typescript@7.0.2)
+
+  packages/product-host:
+    dependencies:
+      '@gira-hs/api-contract':
+        specifier: workspace:*
+        version: link:../api-contract
+      '@gira-hs/model':
+        specifier: workspace:*
+        version: link:../model
+      '@gira-hs/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+      '@hono/node-server':
+        specifier: 'catalog:'
+        version: 1.19.17(hono@4.13.5)
+      '@noble/hashes':
+        specifier: 'catalog:'
+        version: 1.8.0
+      hono:
+        specifier: 'catalog:'
+        version: 4.13.5
+      ws:
+        specifier: 'catalog:'
+        version: 8.21.3
+      zod:
+        specifier: 'catalog:'
+        version: 4.5.4
+    devDependencies:
+      '@gira-hs/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.13.3
+      '@types/ws':
+        specifier: 'catalog:'
+        version: 8.18.1
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -658,6 +691,10 @@ packages:
   '@noble/hashes@1.4.0':
     resolution: {integrity: sha512-V1JJ1WTRUqHHrOSh597hURcMqVKVGL/ea3kv0gSnEdsEZ0/+VyPghM1lMNGc00z7CIQorSvbKpuJkxvuHbvdbg==}
     engines: {node: '>= 16'}
+
+  '@noble/hashes@1.8.0':
+    resolution: {integrity: sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==}
+    engines: {node: ^14.21.3 || >=16}
 
   '@oxc-project/runtime@0.146.0':
     resolution: {integrity: sha512-lbXHIpZ1MmK6zuw5txlMdIZ2waLVUIU5Gnm3sEuwJOiqDfQfbtjeHscatmeBoxbv8+If9LFM6PGh/3DcDWYIYw==}
@@ -2141,6 +2178,8 @@ snapshots:
   '@leichtgewicht/ip-codec@2.0.5': {}
 
   '@noble/hashes@1.4.0': {}
+
+  '@noble/hashes@1.8.0': {}
 
   '@oxc-project/runtime@0.146.0': {}
 

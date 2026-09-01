@@ -1,8 +1,16 @@
 import { request as httpsRequest } from "node:https";
-import { AuthenticationError, ProjectDownloadError } from "@gira-hs/model";
+import type { TLSSocket } from "node:tls";
+import { AuthenticationError, ProjectDownloadError, TlsError } from "@gira-hs/model";
 import type { Logger, TlsConfig } from "@gira-hs/model";
 import { redactUrl } from "@gira-hs/model";
-import { createTlsOptions } from "./tls.ts";
+import { createPinnedHttpsAgent, isTlsFailure, assertTlsPeer } from "./tls.ts";
+
+export const HTTP_LIMITS = {
+  xml: 8 * 1024 * 1024,
+  zip: 8 * 1024 * 1024,
+  json: 2 * 1024 * 1024,
+  default: 8 * 1024 * 1024,
+} as const;
 
 export interface HsHttpRequest {
   host: string;
@@ -16,6 +24,7 @@ export interface HsHttpRequest {
   body?: string;
   headers?: Record<string, string>;
   acceptMissing?: boolean;
+  maxBytes?: number;
 }
 
 export interface HsHttpResponse {
@@ -28,12 +37,26 @@ function basicAuth(username: string, password: string): string {
   return `Basic ${Buffer.from(`${username}:${password}`, "utf8").toString("base64")}`;
 }
 
+export function maxBytesForPath(path: string): number {
+  const pathname = path.split("?")[0] ?? path;
+  if (pathname.endsWith(".zip")) {
+    return HTTP_LIMITS.zip;
+  }
+  if (pathname.endsWith(".xml")) {
+    return HTTP_LIMITS.xml;
+  }
+  if (pathname.includes("/api/")) {
+    return HTTP_LIMITS.json;
+  }
+  return HTTP_LIMITS.default;
+}
+
 export class HsHttpClient {
   constructor(private readonly logger: Logger) {}
 
   request(req: HsHttpRequest): Promise<HsHttpResponse> {
     const path = req.sessionKey ? `${req.path}?${encodeURIComponent(req.sessionKey)}` : req.path;
-    const tls = createTlsOptions(req.host, req.tls);
+    const agent = createPinnedHttpsAgent(req.host, req.tls);
     const headers: Record<string, string> = {
       Accept: "*/*",
       ...req.headers,
@@ -44,6 +67,7 @@ export class HsHttpClient {
     if (req.body) {
       headers["Content-Length"] = String(Buffer.byteLength(req.body));
     }
+    const limit = req.maxBytes ?? maxBytesForPath(req.path);
 
     this.logger.debug("HTTPS request", {
       method: req.method ?? "GET",
@@ -51,6 +75,27 @@ export class HsHttpClient {
     });
 
     return new Promise((resolve, reject) => {
+      let settled = false;
+      const succeed = (value: HsHttpResponse): void => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
+      const fail = (error: Error): void => {
+        if (settled) return;
+        settled = true;
+        reject(error);
+      };
+      let tlsVerified = false;
+      let pending: HsHttpResponse | undefined;
+      const maybeSucceed = (value?: HsHttpResponse): void => {
+        if (value) {
+          pending = value;
+        }
+        if (tlsVerified && pending) {
+          succeed(pending);
+        }
+      };
       const request = httpsRequest(
         {
           host: req.host,
@@ -58,33 +103,73 @@ export class HsHttpClient {
           path,
           method: req.method ?? "GET",
           headers,
-          ...tls,
+          agent,
         },
         (response) => {
           const chunks: Buffer[] = [];
-          response.on("data", (chunk: Buffer) => chunks.push(chunk));
+          let size = 0;
+          response.on("data", (chunk: Buffer) => {
+            size += chunk.byteLength;
+            if (size > limit) {
+              request.destroy();
+              fail(
+                new ProjectDownloadError(
+                  `HomeServer HTTP body exceeded ${limit} bytes for ${req.path}`,
+                ),
+              );
+              return;
+            }
+            chunks.push(chunk);
+          });
           response.on("end", () => {
             const status = response.statusCode ?? 0;
             const body = Buffer.concat(chunks);
             const contentType = String(response.headers["content-type"] ?? "");
             if (req.acceptMissing && (status === 403 || status === 404)) {
-              resolve({ status, body, contentType });
+              maybeSucceed({ status, body, contentType });
               return;
             }
             if (status === 401 || status === 403) {
-              reject(new AuthenticationError(`HomeServer HTTP ${status}`));
+              fail(new AuthenticationError(`HomeServer HTTP ${status}`));
               return;
             }
             if (status >= 400) {
-              reject(new ProjectDownloadError(`HomeServer HTTP ${status} for ${req.path}`));
+              fail(new ProjectDownloadError(`HomeServer HTTP ${status} for ${req.path}`));
               return;
             }
-            resolve({ status, body, contentType });
+            maybeSucceed({ status, body, contentType });
           });
         },
       );
+      request.on("socket", (socket) => {
+        const tlsSocket = socket as TLSSocket;
+        const verify = (): void => {
+          try {
+            assertTlsPeer(tlsSocket, req.tls);
+            tlsVerified = true;
+            maybeSucceed();
+          } catch (error) {
+            tlsSocket.destroy();
+            request.destroy();
+            fail(
+              error instanceof TlsError
+                ? error
+                : new TlsError("TLS peer verification failed", { cause: error }),
+            );
+          }
+        };
+        if (tlsSocket.getPeerCertificate?.(true)?.raw) {
+          verify();
+        } else {
+          tlsSocket.once("secureConnect", verify);
+        }
+      });
       request.on("error", (error) => {
-        reject(new ProjectDownloadError(`HTTPS request failed for ${req.path}`, { cause: error }));
+        if (isTlsFailure(error)) {
+          fail(error instanceof TlsError ? error : new TlsError(error.message, { cause: error }));
+          return;
+        }
+        fail(new ProjectDownloadError(`HTTPS request failed for ${req.path}`, { cause: error }));
       });
       if (req.body) {
         request.write(req.body);

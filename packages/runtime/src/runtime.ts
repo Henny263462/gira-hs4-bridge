@@ -4,6 +4,7 @@ import {
   createLogger,
   DiscoveryError,
   isGiraError,
+  isWritableCapability,
   UnsupportedCapabilityError,
   WriteRejectedError,
 } from "@gira-hs/model";
@@ -27,17 +28,25 @@ export type RuntimeEvent =
   | { type: "status"; status: ConnectionStatus }
   | { type: "session"; projectId: string }
   | { type: "project"; project: Project }
-  | { type: "state"; ko: string; value: KoValue; source: "scan" | "live" }
+  | {
+      type: "state";
+      ko: string;
+      value: KoValue;
+      source: "scan" | "live";
+      generation?: number;
+    }
   | { type: "ready" }
   | { type: "error"; message: string };
 
 const MIN_BACKOFF_MS = 3_000;
 const MAX_BACKOFF_MS = 30_000;
 const SCAN_TIMEOUT_MS = 20_000;
+const SESSION_TIMEOUT_MS = 10_000;
 
 export interface RuntimeOptions {
   logger?: Logger;
   autoReconnect?: boolean;
+  scanTimeoutMs?: number;
 }
 
 export class GiraRuntime extends EventEmitter {
@@ -48,15 +57,21 @@ export class GiraRuntime extends EventEmitter {
   lastReconnectAt: string | undefined;
   lastError: string | undefined;
   restAvailable = false;
+  restToken: string | undefined;
   homeserverVersion: string | undefined;
+  scanGeneration = 0;
   private readonly values = new Map<string, KoValue>();
+  private pendingScan = new Map<string, KoValue>();
+  private scanningGeneration: number | undefined;
   private client: QcClient | undefined;
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   private backoff = MIN_BACKOFF_MS;
   private closed = false;
+  private opening = false;
   private lastFailureRetryable = true;
   private readonly logger: Logger;
   private readonly autoReconnect: boolean;
+  private readonly scanTimeoutMs: number;
   private scanWaiter:
     | { resolve: () => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }
     | undefined;
@@ -68,6 +83,7 @@ export class GiraRuntime extends EventEmitter {
     super();
     this.logger = options.logger ?? createLogger({ name: `runtime:${config.id}` });
     this.autoReconnect = options.autoReconnect ?? true;
+    this.scanTimeoutMs = options.scanTimeoutMs ?? SCAN_TIMEOUT_MS;
   }
 
   get rooms(): Room[] {
@@ -78,6 +94,10 @@ export class GiraRuntime extends EventEmitter {
     return this.project?.devices ?? [];
   }
 
+  get deviceDefinitions(): Device[] {
+    return this.project?.deviceDefinitions ?? [];
+  }
+
   async connect(): Promise<void> {
     this.closed = false;
     await this.openSession(false);
@@ -85,12 +105,8 @@ export class GiraRuntime extends EventEmitter {
 
   async disconnect(): Promise<void> {
     this.closed = true;
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = undefined;
-    }
-    this.client?.disconnect();
-    this.client = undefined;
+    this.clearReconnectTimer();
+    this.teardownClient("disconnect");
     this.setStatus("disconnected");
   }
 
@@ -159,13 +175,18 @@ export class GiraRuntime extends EventEmitter {
       homeserverVersion: this.homeserverVersion,
       projectId: this.session?.projectId,
       userGroup: this.session?.userGroup,
+      designId: this.project?.designId,
+      designSource: this.project?.designSource,
       roomCount: this.project?.rooms.length ?? 0,
       deviceCount: this.project?.devices.length ?? 0,
+      hiddenDeviceCount:
+        (this.project?.deviceDefinitions.length ?? 0) - (this.project?.devices.length ?? 0),
       datapointCount: this.project?.datapoints.length ?? 0,
       unknownTemplateCount: this.project?.unknownTemplates.length ?? 0,
       unresolvedConnectCount: this.project?.unresolvedConnects.length ?? 0,
       pluginInstanceCount: this.project?.plugins.length ?? 0,
       restAvailable: this.restAvailable,
+      scanGeneration: this.scanGeneration,
       lastScanAt: this.lastScanAt,
       lastReconnectAt: this.lastReconnectAt,
       lastError: this.lastError,
@@ -173,6 +194,15 @@ export class GiraRuntime extends EventEmitter {
   }
 
   private async openSession(isReconnect: boolean): Promise<void> {
+    if (this.opening) {
+      return;
+    }
+    this.opening = true;
+    this.clearReconnectTimer();
+    this.teardownClient("reconnect");
+    if (isReconnect) {
+      this.session = undefined;
+    }
     this.setStatus(isReconnect ? "reconnecting" : "connecting");
     const client = new QcClient(this.config, this.logger);
     this.client = client;
@@ -180,7 +210,7 @@ export class GiraRuntime extends EventEmitter {
     const sessionPromise = new Promise<QcSession>((resolve, reject) => {
       sessionTimer = setTimeout(
         () => reject(new ConnectionError("Timed out waiting for type 93")),
-        10_000,
+        SESSION_TIMEOUT_MS,
       );
       client.once("session", (session) => {
         if (sessionTimer) {
@@ -198,7 +228,7 @@ export class GiraRuntime extends EventEmitter {
       this.emitRuntime({ type: "error", message: this.lastError });
     });
     client.on("close", () => {
-      if (!this.closed && this.lastFailureRetryable) {
+      if (!this.closed && this.lastFailureRetryable && client === this.client) {
         this.scheduleReconnect();
       }
     });
@@ -206,18 +236,28 @@ export class GiraRuntime extends EventEmitter {
       await client.connect();
       this.setStatus("authenticating");
       const session = await sessionPromise;
-      const previousProjectId = this.session?.projectId;
+      const previousProjectId = this.project?.projectId;
       this.session = session;
       this.emitRuntime({ type: "session", projectId: session.projectId });
-      const shouldReload =
-        !this.project || previousProjectId !== session.projectId || isReconnect === false;
-      if (shouldReload || previousProjectId !== session.projectId) {
+      const projectChanged = previousProjectId !== session.projectId;
+      const shouldReload = !this.project || projectChanged || !isReconnect;
+      if (shouldReload) {
+        if (projectChanged) {
+          this.values.clear();
+          this.pendingScan.clear();
+        }
         this.setStatus("loading_project");
-        const files = await downloadDiscoveryFiles(this.config, session, this.logger);
+        const files = await downloadDiscoveryFiles(this.config, session, this.logger, undefined, {
+          designId: this.project?.designId,
+          source: this.project?.designSource,
+        });
         this.project = buildProject(session, files);
         const rest = await maybeMergeRest(this.config, this.project, this.logger);
         this.project = rest.project;
         this.restAvailable = rest.restAvailable;
+        if (rest.restToken) {
+          this.restToken = rest.restToken;
+        }
         this.emitRuntime({ type: "project", project: this.project });
       }
       await this.runScan(client);
@@ -235,32 +275,54 @@ export class GiraRuntime extends EventEmitter {
       this.lastFailureRetryable = !isGiraError(error) || error.retryable;
       this.setStatus("error");
       this.emitRuntime({ type: "error", message: this.lastError });
-      client.disconnect();
+      this.teardownClient("error");
       if (!this.closed && this.autoReconnect && this.lastFailureRetryable) {
         this.scheduleReconnect();
       }
       throw error;
+    } finally {
+      this.opening = false;
     }
   }
 
   private async runScan(client: QcClient): Promise<void> {
     this.setStatus("scanning");
-    await new Promise<void>((resolve, reject) => {
-      this.scanWaiter = {
-        resolve,
-        reject,
-        timer: setTimeout(
-          () => reject(new DiscoveryError("Timed out waiting for type 95")),
-          SCAN_TIMEOUT_MS,
-        ),
-      };
-      client.requestScan();
-    }).finally(() => {
+    this.scanGeneration += 1;
+    const generation = this.scanGeneration;
+    this.scanningGeneration = generation;
+    this.pendingScan = new Map();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        this.scanWaiter = {
+          resolve,
+          reject,
+          timer: setTimeout(() => {
+            reject(new DiscoveryError("Timed out waiting for type 95", { retryable: true }));
+          }, this.scanTimeoutMs),
+        };
+        client.requestScan();
+      });
+    } catch (error) {
+      if (this.scanningGeneration === generation) {
+        this.scanningGeneration = undefined;
+        this.pendingScan.clear();
+      }
+      throw error;
+    } finally {
       if (this.scanWaiter) {
         clearTimeout(this.scanWaiter.timer);
         this.scanWaiter = undefined;
       }
-    });
+    }
+    if (this.scanningGeneration !== generation) {
+      return;
+    }
+    this.values.clear();
+    for (const [ko, value] of this.pendingScan) {
+      this.values.set(ko, value);
+    }
+    this.pendingScan.clear();
+    this.scanningGeneration = undefined;
     this.lastScanAt = new Date().toISOString();
     this.setStatus("ready");
     this.emitRuntime({ type: "ready" });
@@ -268,8 +330,16 @@ export class GiraRuntime extends EventEmitter {
 
   private onMessage(message: QcDecoded): void {
     if (message.type === 2 && "ko" in message) {
-      this.values.set(message.ko, message.value);
-      this.emitRuntime({ type: "state", ko: message.ko, value: message.value, source: "scan" });
+      if (this.scanningGeneration !== undefined) {
+        this.pendingScan.set(message.ko, message.value);
+        this.emitRuntime({
+          type: "state",
+          ko: message.ko,
+          value: message.value,
+          source: "scan",
+          generation: this.scanningGeneration,
+        });
+      }
       return;
     }
     if (message.type === 1 && "ko" in message) {
@@ -283,13 +353,30 @@ export class GiraRuntime extends EventEmitter {
   }
 
   private assertWritable(capability: Capability): void {
-    if (!capability.writable || !capability.ko) {
+    if (!isWritableCapability(capability, this.project?.datapoints ?? [])) {
       throw new WriteRejectedError(`Capability ${capability.id} is not writable`);
     }
   }
 
+  private teardownClient(reason: string): void {
+    if (this.scanWaiter) {
+      clearTimeout(this.scanWaiter.timer);
+      this.scanWaiter.reject(new ConnectionError(`Scan aborted (${reason})`));
+      this.scanWaiter = undefined;
+    }
+    this.scanningGeneration = undefined;
+    if (!this.client) {
+      return;
+    }
+    const client = this.client;
+    this.client = undefined;
+    client.removeAllListeners();
+    client.on("error", () => undefined);
+    client.disconnect();
+  }
+
   private scheduleReconnect(): void {
-    if (this.closed || !this.autoReconnect || this.reconnectTimer) {
+    if (this.closed || !this.autoReconnect || this.reconnectTimer || this.opening) {
       return;
     }
     this.setStatus("reconnecting");
@@ -303,6 +390,13 @@ export class GiraRuntime extends EventEmitter {
         });
       });
     }, delay);
+  }
+
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = undefined;
+    }
   }
 
   private setStatus(status: ConnectionStatus): void {

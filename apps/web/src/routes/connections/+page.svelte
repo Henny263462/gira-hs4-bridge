@@ -7,6 +7,7 @@
   let username = $state("");
   let password = $state("");
   let fingerprint = $state("");
+  let restEnabled = $state(false);
   let message = $state("");
   let connections = $state([]);
 
@@ -26,6 +27,7 @@
           username,
           password,
           tls: { fingerprintSha256: fingerprint || undefined },
+          rest: { enabled: restEnabled },
           primary: true,
         }),
       });
@@ -49,6 +51,9 @@
   <div class="field"><span>Username</span><input bind:value={username} /></div>
   <div class="field"><span>Password</span><input type="password" bind:value={password} /></div>
   <div class="field"><span>TLS SHA-256 fingerprint</span><input bind:value={fingerprint} placeholder="optional pin for self-signed" /></div>
+  <div class="field"><span>REST v2 enrichment</span>
+    <label class="muted"><input type="checkbox" bind:checked={restEnabled} /> Enable optional IoT REST (QC stays canonical)</label>
+  </div>
   <button class="btn" onclick={save}>Save connection</button>
   {#if message}<p class="muted">{message}</p>{/if}
 </section>

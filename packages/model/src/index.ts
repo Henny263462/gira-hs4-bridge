@@ -45,8 +45,14 @@ export type {
   QcSession,
   KoValue,
   StateSnapshot,
+  DesignSource,
 } from "./types.ts";
 export { groupBit, isVisible, parseGroupMask } from "./visibility.ts";
+export {
+  isUsableCapability,
+  isWritableCapability,
+  integrationCapabilities,
+} from "./capabilities.ts";
 export { redactValue, redactRecord, redactUrl, redactQcFields } from "./redact.ts";
 export { createLogger, silentLogger } from "./logger.ts";
 export type { Logger } from "./logger.ts";

@@ -1,3 +1,7 @@
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type {
   API,
   CharacteristicValue,
@@ -8,23 +12,30 @@ import type {
 } from "homebridge";
 import { createLogger } from "@gira-hs/model";
 import type { Capability, Device } from "@gira-hs/model";
-import { createIntegrationContext } from "@gira-hs/integration-sdk";
-import { GiraRuntime } from "@gira-hs/runtime";
+import { GiraProductHost } from "@gira-hs/product-host";
+import type { GiraRuntime } from "@gira-hs/runtime";
 
-const PLATFORM_NAME = "GiraHomeServer";
-const PLUGIN_NAME = "homebridge-gira-hs";
+export const PLATFORM_NAME = "GiraHomeServer";
+export const PLUGIN_NAME = "homebridge-gira-hs";
 
 interface GiraConfig extends PlatformConfig {
-  host: string;
+  host?: string;
   port?: number;
-  username: string;
-  password: string;
+  username?: string;
+  password?: string;
   tls?: { fingerprint?: string };
+  dataDir?: string;
+  management?: {
+    enabled?: boolean;
+    bind?: string;
+    port?: number;
+  };
 }
 
 export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
   private readonly accessories = new Map<string, PlatformAccessory>();
-  private runtime: GiraRuntime | undefined;
+  private host: GiraProductHost | undefined;
+  private unsubscribe: (() => void) | undefined;
 
   constructor(
     private readonly log: Logging,
@@ -32,10 +43,10 @@ export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
     private readonly api: API,
   ) {
     this.api.on("didFinishLaunching", () => {
-      void this.discover();
+      void this.start();
     });
     this.api.on("shutdown", () => {
-      void this.runtime?.disconnect();
+      void this.stop();
     });
   }
 
@@ -43,48 +54,74 @@ export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
     this.accessories.set(accessory.UUID, accessory);
   }
 
-  private async discover(): Promise<void> {
-    this.runtime = new GiraRuntime(
-      {
-        id: "homebridge",
-        name: this.config.name ?? "Gira HomeServer",
-        host: this.config.host,
-        port: this.config.port ?? 443,
-        username: this.config.username,
-        password: this.config.password,
-        tls: { fingerprintSha256: this.config.tls?.fingerprint },
-      },
-      { logger: createLogger({ name: "homebridge-gira-hs", level: "info" }) },
-    );
-    const context = createIntegrationContext(
-      this.runtime,
-      createLogger({ name: "homebridge-gira-hs" }),
-    );
-    this.runtime.subscribe((event) => {
+  private async start(): Promise<void> {
+    const management = this.config.management ?? {};
+    const dataDir = this.config.dataDir ?? join(homedir(), ".homebridge", "gira-hs");
+    this.host = new GiraProductHost({
+      dataDir,
+      bind: management.bind ?? "127.0.0.1",
+      port: management.port ?? 8787,
+      mode: "homebridge",
+      webDir: pluginWebDir(),
+      logger: createLogger({ name: "homebridge-gira-hs", level: "info" }),
+      managementEnabled: management.enabled !== false,
+    });
+    await this.host.migrateLegacyConnection({
+      name: this.config.name,
+      host: this.config.host,
+      port: this.config.port,
+      username: this.config.username,
+      password: this.config.password,
+      tls: this.config.tls,
+    });
+    this.unsubscribe = this.host.subscribe((_id, event) => {
       if (event.type === "ready") {
         this.syncAccessories();
       }
-      if (event.type === "state") {
-        this.updateFromState(event.ko, event.value);
+      if (event.type === "state" && "ko" in event) {
+        this.updateFromState(String(event.ko), event.value as string | number);
       }
     });
     try {
-      await this.runtime.connect();
+      await this.host.start();
     } catch (error) {
       this.log.error(
-        "HomeServer connect failed: %s",
+        "Product host start failed: %s",
         error instanceof Error ? error.message : error,
       );
     }
-    void context;
+    if (this.runtime()?.status === "ready") {
+      this.syncAccessories();
+    }
+    if (management.enabled !== false) {
+      this.log.info(
+        "Gira management UI: http://%s:%s",
+        management.bind ?? "127.0.0.1",
+        management.port ?? 8787,
+      );
+    }
+  }
+
+  private async stop(): Promise<void> {
+    this.unsubscribe?.();
+    await this.host?.stop();
+  }
+
+  get productHost(): GiraProductHost | undefined {
+    return this.host;
+  }
+
+  private runtime(): GiraRuntime | undefined {
+    return this.host?.primary();
   }
 
   private syncAccessories(): void {
-    if (!this.runtime) {
+    const runtime = this.runtime();
+    if (!runtime) {
       return;
     }
     const seen = new Set<string>();
-    for (const device of this.runtime.devices) {
+    for (const device of runtime.devices) {
       const mapping = mapDevice(device);
       if (!mapping) {
         this.log.debug("Skipping unmapped device %s (%s)", device.id, device.semanticType);
@@ -96,11 +133,13 @@ export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
       if (!accessory) {
         accessory = new this.api.platformAccessory(device.name, uuid);
         accessory.context.deviceId = device.id;
+        this.bindService(accessory, device, mapping);
         this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
         this.accessories.set(uuid, accessory);
+      } else {
+        accessory.context.deviceId = device.id;
+        this.bindService(accessory, device, mapping);
       }
-      accessory.context.deviceId = device.id;
-      this.bindService(accessory, device, mapping);
     }
     for (const [uuid, accessory] of this.accessories) {
       if (!seen.has(uuid)) {
@@ -124,18 +163,23 @@ export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
     const service =
       accessory.getService(serviceType) ?? accessory.addService(serviceType, device.name);
     for (const bind of mapping.characteristics) {
-      const cap = device.capabilities.find((item) => item.kind === bind.kind);
-      if (!cap) {
+      if (bind.kind && !device.capabilities.some((item) => item.kind === bind.kind && item.ko)) {
         continue;
       }
+      const cap = bind.kind
+        ? device.capabilities.find((item) => item.kind === bind.kind)
+        : undefined;
       const characteristic = service.getCharacteristic(hapCharacteristic(hap, bind.characteristic));
       characteristic.onGet(() => {
-        const value = this.runtime?.getKoValue(cap.ko ?? "");
+        if (bind.staticValue !== undefined) {
+          return bind.staticValue;
+        }
+        const value = cap?.ko ? this.runtime()?.getKoValue(cap.ko) : undefined;
         return bind.fromKo(value);
       });
-      if (cap.writable) {
+      if (cap?.writable) {
         characteristic.onSet(async (value: CharacteristicValue) => {
-          await this.runtime?.setCapability(device.id, cap.id, bind.toKo(value));
+          await this.runtime()?.setCapability(device.id, cap.id, bind.toKo(value));
         });
       }
     }
@@ -143,7 +187,7 @@ export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
 
   private updateFromState(ko: string, value: string | number): void {
     for (const accessory of this.accessories.values()) {
-      const device = this.runtime?.devices.find((item) => item.id === accessory.context.deviceId);
+      const device = this.runtime()?.devices.find((item) => item.id === accessory.context.deviceId);
       if (!device) continue;
       const cap = device.capabilities.find((item) => item.ko === ko);
       if (!cap) continue;
@@ -164,17 +208,24 @@ export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
 interface HomeKitMapping {
   service: string;
   characteristics: Array<{
-    kind: Capability["kind"];
+    kind?: Capability["kind"];
     characteristic: string;
     fromKo: (value: string | number | undefined) => CharacteristicValue;
     toKo: (value: CharacteristicValue) => string | number;
+    staticValue?: CharacteristicValue;
   }>;
 }
 
+function resolved(device: Device, kind: Capability["kind"]): boolean {
+  return device.capabilities.some((item) => item.kind === kind && Boolean(item.ko));
+}
+
 export function mapDevice(device: Device): HomeKitMapping | undefined {
-  const has = (kind: Capability["kind"]): boolean =>
-    device.capabilities.some((item) => item.kind === kind);
-  if (device.semanticType === "dimmer" && has("on") && has("brightness")) {
+  if (
+    device.semanticType === "dimmer" &&
+    resolved(device, "on") &&
+    resolved(device, "brightness")
+  ) {
     return {
       service: "Lightbulb",
       characteristics: [
@@ -183,49 +234,77 @@ export function mapDevice(device: Device): HomeKitMapping | undefined {
       ],
     };
   }
-  if ((device.semanticType === "switch" || device.semanticType === "light") && has("on")) {
+  if (device.semanticType === "light" && resolved(device, "on")) {
+    return {
+      service: "Lightbulb",
+      characteristics: [{ kind: "on", characteristic: "On", fromKo: truthy, toKo: numeric }],
+    };
+  }
+  if (device.semanticType === "switch" && resolved(device, "on")) {
     return {
       service: "Switch",
       characteristics: [{ kind: "on", characteristic: "On", fromKo: truthy, toKo: numeric }],
     };
   }
-  if ((device.semanticType === "cover" || device.semanticType === "blind") && has("position")) {
-    return {
-      service: "WindowCovering",
-      characteristics: [
-        { kind: "position", characteristic: "TargetPosition", fromKo: numberish, toKo: numeric },
+  if (
+    (device.semanticType === "cover" || device.semanticType === "blind") &&
+    resolved(device, "position")
+  ) {
+    const characteristics: HomeKitMapping["characteristics"] = [
+      { kind: "position", characteristic: "CurrentPosition", fromKo: numberish, toKo: numeric },
+      { kind: "position", characteristic: "TargetPosition", fromKo: numberish, toKo: numeric },
+      {
+        characteristic: "PositionState",
+        fromKo: () => 2,
+        toKo: numeric,
+        staticValue: 2,
+      },
+    ];
+    if (resolved(device, "tilt")) {
+      characteristics.push(
+        {
+          kind: "tilt",
+          characteristic: "CurrentHorizontalTiltAngle",
+          fromKo: numberish,
+          toKo: numeric,
+        },
         {
           kind: "tilt",
           characteristic: "TargetHorizontalTiltAngle",
           fromKo: numberish,
           toKo: numeric,
         },
-      ],
-    };
+      );
+    }
+    return { service: "WindowCovering", characteristics };
   }
   if (
     device.semanticType === "thermostat" &&
-    (has("target_temperature") || has("current_temperature"))
+    (resolved(device, "target_temperature") || resolved(device, "current_temperature"))
   ) {
-    return {
-      service: "Thermostat",
-      characteristics: [
-        {
-          kind: "current_temperature",
-          characteristic: "CurrentTemperature",
-          fromKo: numberish,
-          toKo: numeric,
-        },
-        {
-          kind: "target_temperature",
-          characteristic: "TargetTemperature",
-          fromKo: numberish,
-          toKo: numeric,
-        },
-      ],
-    };
+    const characteristics: HomeKitMapping["characteristics"] = [];
+    if (resolved(device, "current_temperature")) {
+      characteristics.push({
+        kind: "current_temperature",
+        characteristic: "CurrentTemperature",
+        fromKo: numberish,
+        toKo: numeric,
+      });
+    }
+    if (resolved(device, "target_temperature")) {
+      characteristics.push({
+        kind: "target_temperature",
+        characteristic: "TargetTemperature",
+        fromKo: numberish,
+        toKo: numeric,
+      });
+    }
+    return { service: "Thermostat", characteristics };
   }
-  if ((device.semanticType === "window" || device.semanticType === "contact") && has("contact")) {
+  if (
+    (device.semanticType === "window" || device.semanticType === "contact") &&
+    resolved(device, "contact")
+  ) {
     return {
       service: "ContactSensor",
       characteristics: [
@@ -233,7 +312,7 @@ export function mapDevice(device: Device): HomeKitMapping | undefined {
       ],
     };
   }
-  if (device.semanticType === "sensor" && has("current_temperature")) {
+  if (device.semanticType === "sensor" && resolved(device, "current_temperature")) {
     return {
       service: "TemperatureSensor",
       characteristics: [
@@ -246,7 +325,7 @@ export function mapDevice(device: Device): HomeKitMapping | undefined {
       ],
     };
   }
-  if (device.semanticType === "binary" && has("binary")) {
+  if (device.semanticType === "binary" && resolved(device, "binary")) {
     return {
       service: "Switch",
       characteristics: [{ kind: "binary", characteristic: "On", fromKo: truthy, toKo: numeric }],
@@ -289,8 +368,14 @@ function hapCharacteristic(hap: API["hap"], name: string) {
   switch (name) {
     case "Brightness":
       return hap.Characteristic.Brightness;
+    case "CurrentPosition":
+      return hap.Characteristic.CurrentPosition;
     case "TargetPosition":
       return hap.Characteristic.TargetPosition;
+    case "PositionState":
+      return hap.Characteristic.PositionState;
+    case "CurrentHorizontalTiltAngle":
+      return hap.Characteristic.CurrentHorizontalTiltAngle;
     case "TargetHorizontalTiltAngle":
       return hap.Characteristic.TargetHorizontalTiltAngle;
     case "CurrentTemperature":
@@ -304,8 +389,18 @@ function hapCharacteristic(hap: API["hap"], name: string) {
   }
 }
 
-export default function plugin(api: API): void {
+function pluginWebDir(): string | undefined {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    join(here, "../web"),
+    join(here, "web"),
+    join(here, "../../../apps/web/build"),
+  ];
+  return candidates.find((dir) => existsSync(join(dir, "index.html")));
+}
+
+export function plugin(api: API): void {
   api.registerPlatform(PLATFORM_NAME, GiraHomeServerPlatform);
 }
 
-export { PLATFORM_NAME, PLUGIN_NAME };
+export default plugin;

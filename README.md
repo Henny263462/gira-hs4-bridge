@@ -21,28 +21,28 @@ Unterstützte HomeServer-Version: **4.13.x** (QC WSS). Ältere `/QUAD/LOGIN`-Pfa
 Siehe [docs/architecture.md](docs/architecture.md). Kurz:
 
 ```text
-HomeServer 4.13  →  Shared Core (protocol, parser, discovery, runtime)
-                      ├─ Homebridge plugin (homebridge-gira-hs)
-                      └─ Standalone server → REST/WS /api/v1 → SvelteKit UI
+HomeServer 4.13  →  Shared Core → Product Host (API, Auth, WS, UI)
+                      ├─ Homebridge plugin (embeds ProductHost)
+                      └─ gira-hs-server (embeds ProductHost)
 ```
 
 ## Homebridge
 
-NPM-Paket: `homebridge-gira-hs`. Dynamic Platform, **kein** Server nötig.
+NPM-Paket: `homebridge-gira-hs`. Dynamic Platform mit eingebettetem Management-Server.
 
 ```json
 {
   "platform": "GiraHomeServer",
   "name": "Gira HomeServer",
-  "host": "192.168.1.10",
-  "port": 443,
-  "username": "qc-user",
-  "password": "…",
-  "tls": { "fingerprint": "sha256hex…" }
+  "management": {
+    "enabled": true,
+    "bind": "127.0.0.1",
+    "port": 8787
+  }
 }
 ```
 
-Accessories nur bei vorhandenen Capabilities: Light/Dimmer, Switch, Cover/Blind, Temperature Sensor, Thermostat, Contact/Binary. Unbekannte Templates werden nicht nach HomeKit gemappt.
+UI: `http://127.0.0.1:8787`. Alte `host`/`username`/`password`-Felder werden einmalig in den Store migriert.
 
 ## Server
 
@@ -57,7 +57,7 @@ Nach dem Build:
 GIRA_HS_BIND=127.0.0.1 GIRA_HS_HTTP_PORT=8787 node apps/server/dist/index.mjs
 ```
 
-Web UI (Produktion): derselbe Prozess liefert die gebaute SvelteKit-Oberfläche. Dev: Server `:8787`, Web `:5173`.
+Web UI (Produktion): derselbe Prozess. Dev: Server `:8787`, Web `:5173` mit `GIRA_HS_DEV_ORIGIN`.
 
 ## Docker
 
@@ -65,7 +65,7 @@ Web UI (Produktion): derselbe Prozess liefert die gebaute SvelteKit-Oberfläche.
 docker compose -f docker-compose.example.yml up --build
 ```
 
-Daten liegen im Volume. Default in der Image-Runtime ist Loopback; das Compose-Beispiel bindet `0.0.0.0` **nur** zusammen mit `GIRA_HS_ACCESS_TOKEN`.
+Daten liegen im Volume. Default im Image ist Loopback; Compose bindet `0.0.0.0` und erwartet First-run Setup.
 
 ## Entwicklung
 
@@ -73,7 +73,7 @@ Daten liegen im Volume. Default in der Image-Runtime ist Loopback; das Compose-B
 vp install
 vp check
 vp test
-vp run -r --filter "./packages/*" pack
+vp run -r pack
 vp run -r build
 ```
 
@@ -81,15 +81,15 @@ Siehe [docs/development.md](docs/development.md).
 
 ## Sicherheit
 
-- TLS standardmäßig an, keine globale Deaktivierung
+- TLS standardmäßig an, Fingerprint-Pinning unabhängig von CA-Trust
 - Self-Signed nur mit Fingerprint/CA
-- Basic Auth nur innerhalb TLS
+- Session-Cookies, CSRF, Origin-Prüfung, kein globales CORS
 - Passwort, Authorization, QC-`sessionKey`, REST-Token werden nicht geloggt
-- XML ohne DTD/Entities, ZIP-Slip-Schutz
+- XML ohne DTD/Entities, ZIP-Slip-Schutz, HTTP-Größenlimits
 - keine Gira Plugin-DLLs
 - Server standardmäßig nur Loopback
 
-Details: [docs/research/security.md](docs/research/security.md).
+Details: [docs/security.md](docs/security.md), [docs/authentication.md](docs/authentication.md).
 
 ## Bekannte Einschränkungen
 
@@ -97,7 +97,7 @@ Details: [docs/research/security.md](docs/research/security.md).
 - Typ-13-Senderformat ist UNKNOWN und wird nicht gesendet
 - Unbekannte Templates und Connect-Sonderfälle bleiben generisch
 - QuadClient-Plugins werden nicht semantisch ausgeführt
-- REST ist unvollständig und optional
+- REST-Schreibpfad auf einem echten HS 4.13 ist nicht live verifiziert
 - Timer-Binärformat (Typ 11/13) ist UNKNOWN
 
 ## Lizenz

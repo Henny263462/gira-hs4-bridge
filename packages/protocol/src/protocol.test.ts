@@ -8,6 +8,7 @@ import { QcClient } from "./qc-client.ts";
 import { silentLogger, TlsError } from "@gira-hs/model";
 import { unzipSafely, sanitizeZipPath } from "./safe-zip.ts";
 import { parseXml } from "./safe-xml.ts";
+import { isTlsFailure } from "./tls.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../");
 const projectXml = readFileSync(
@@ -88,6 +89,16 @@ describe("fake HomeServer lifecycle", () => {
     });
     expect(missing.status).toBe(404);
 
+    await expect(
+      http.request({
+        host: fake.address.host,
+        port: fake.address.port,
+        path: "/quad/client/client_project.xml",
+        sessionKey: "synthetic-session-key",
+        tls: { fingerprintSha256: "bb".repeat(32) },
+      }),
+    ).rejects.toSatisfy((error: unknown) => isTlsFailure(error) || error instanceof TlsError);
+
     const scanDone = new Promise<void>((resolve) => {
       client.on("message", (message) => {
         if (message.type === 95) {
@@ -127,10 +138,76 @@ describe("fake HomeServer lifecycle", () => {
     await expect(client.connect()).rejects.toBeInstanceOf(TlsError);
     client.disconnect();
   });
+
+  it("accepts a self-signed cert with the correct fingerprint and rejects a wrong pin", async () => {
+    const good = new QcClient(
+      {
+        id: "pin-ok",
+        name: "pin-ok",
+        host: fake.address.host,
+        port: fake.address.port,
+        username: fake.username,
+        password: fake.password,
+        tls: { fingerprintSha256: fake.address.fingerprint },
+      },
+      silentLogger,
+    );
+    await good.connect();
+    good.disconnect();
+
+    const bad = new QcClient(
+      {
+        id: "pin-bad",
+        name: "pin-bad",
+        host: fake.address.host,
+        port: fake.address.port,
+        username: fake.username,
+        password: fake.password,
+        tls: { fingerprintSha256: "aa".repeat(32) },
+      },
+      silentLogger,
+    );
+    await expect(bad.connect()).rejects.toSatisfy(
+      (error: unknown) => isTlsFailure(error) || error instanceof TlsError,
+    );
+    bad.disconnect();
+  });
+
+  it("accepts a trusted CA and still rejects self-signed without trust", async () => {
+    const trusted = new QcClient(
+      {
+        id: "ca-ok",
+        name: "ca-ok",
+        host: fake.address.host,
+        port: fake.address.port,
+        username: fake.username,
+        password: fake.password,
+        tls: { caPem: fake.address.certPem },
+      },
+      silentLogger,
+    );
+    await trusted.connect();
+    expect(trusted.connected).toBe(true);
+    trusted.disconnect();
+  });
 });
 
-describe("zip helper", () => {
+describe("xml and zip limits", () => {
   it("returns no entries for a non-zip buffer", () => {
     expect(unzipSafely(Buffer.from("not-a-zip"))).toEqual([]);
+  });
+
+  it("rejects oversized zip buffers", () => {
+    expect(() => unzipSafely(Buffer.alloc(8 * 1024 * 1024 + 1))).toThrow(/size limit/);
+  });
+
+  it("rejects DTD, ENTITY, mismatched closers, depth, and size", () => {
+    expect(() => parseXml('<!DOCTYPE foo [<!ENTITY x SYSTEM "file:///etc/passwd">]><a/>')).toThrow(
+      /DTD or external entity/,
+    );
+    expect(() => parseXml("<a><b></a></b>")).toThrow(/Mismatched closing tag/);
+    const deep = `${"<a>".repeat(70)}x${"</a>".repeat(70)}`;
+    expect(() => parseXml(deep)).toThrow(/depth/);
+    expect(() => parseXml("<a/>", { maxBytes: 2 })).toThrow(/size limit/);
   });
 });

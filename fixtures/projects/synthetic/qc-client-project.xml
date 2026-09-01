@@ -105,6 +105,9 @@
       <connect slot="slot_value" tag="1001"/>
       <set parameter="par_modify" value="1"/>
     </device>
+    <device id="114" txt="Functions\Orphan" symbol="" template="1-101_1">
+      <connect slot="switch" tag="2242"/>
+    </device>
   </devices>
   <info>
     <template id="1-101" version="1"/>

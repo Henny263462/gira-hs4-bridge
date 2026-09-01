@@ -7,7 +7,6 @@ services:
       GIRA_HS_BIND: 0.0.0.0
       GIRA_HS_HTTP_PORT: "8787"
       GIRA_HS_DATA_DIR: /data
-      GIRA_HS_ACCESS_TOKEN: change-me
     volumes:
       - gira-hs-data:/data
     restart: unless-stopped

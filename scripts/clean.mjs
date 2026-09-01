@@ -16,6 +16,7 @@ const packages = [
   "runtime",
   "integration-sdk",
   "api-contract",
+  "product-host",
   "homebridge",
 ];
 

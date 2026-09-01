@@ -1,4 +1,4 @@
-import { deviceId, isVisible, koId, templateFamily } from "@gira-hs/model";
+import { deviceId, integrationCapabilities, isVisible, koId, templateFamily } from "@gira-hs/model";
 import type {
   ConnectionConfig,
   Datapoint,
@@ -12,12 +12,15 @@ import { parseClientProject, parseClientTemplates, parsePluginXml } from "@gira-
 import { HsHttpClient } from "@gira-hs/protocol";
 import { GiraRestClient, mergeRestIntoDevices } from "@gira-hs/rest-client";
 import { applyCatalog } from "@gira-hs/template-catalog";
+import { resolveDesignAndTemplates } from "./design.ts";
+import type { DesignCache } from "./design.ts";
 
 export interface DiscoveryFiles {
   projectXml: string;
   templatesXml: string;
   pluginXml?: string;
   designId?: string;
+  designSource?: Project["designSource"];
 }
 
 export async function downloadDiscoveryFiles(
@@ -25,6 +28,7 @@ export async function downloadDiscoveryFiles(
   session: QcSession,
   logger: Logger,
   http = new HsHttpClient(logger),
+  cache?: DesignCache,
 ): Promise<DiscoveryFiles> {
   const common = {
     host: config.host,
@@ -33,11 +37,8 @@ export async function downloadDiscoveryFiles(
     tls: config.tls,
   };
   const project = await http.request({ ...common, path: "/quad/client/client_project.xml" });
-  const designId = "4";
-  const templates = await http.request({
-    ...common,
-    path: `/quad/client/design_${designId}/client_templates.xml`,
-  });
+  const projectXml = project.body.toString("utf8");
+  const design = await resolveDesignAndTemplates(http, common, projectXml, logger, cache);
   const plugin = await http.request({
     ...common,
     path: "/quad/client/quad_plugin.xml",
@@ -51,10 +52,11 @@ export async function downloadDiscoveryFiles(
     await http.request({ ...common, path: optional, acceptMissing: true });
   }
   return {
-    projectXml: project.body.toString("utf8"),
-    templatesXml: templates.body.toString("utf8"),
+    projectXml,
+    templatesXml: design.templatesXml,
     pluginXml: plugin.status === 200 ? plugin.body.toString("utf8") : undefined,
-    designId,
+    designId: design.designId,
+    designSource: design.source,
   };
 }
 
@@ -72,8 +74,11 @@ export function buildProject(session: QcSession, files: DiscoveryFiles): Project
       isVisible(placement.visibleInQc, placement.groupMask, session.userGroup) &&
       (placement.roomId === "" || visibleRoomIds.has(placement.roomId)),
   );
+  const visibleDeviceIds = new Set(
+    placements.map((placement) => placement.deviceId).filter((id): id is string => Boolean(id)),
+  );
 
-  const devices: Device[] = [];
+  const deviceDefinitions: Device[] = [];
   const datapoints: Datapoint[] = [];
   const unknownTemplates: string[] = [];
 
@@ -97,7 +102,8 @@ export function buildProject(session: QcSession, files: DiscoveryFiles): Project
       };
     });
     datapoints.push(...deviceDatapoints);
-    devices.push({
+    const hidden = !visibleDeviceIds.has(deviceId(definition.id));
+    deviceDefinitions.push({
       id: deviceId(definition.id),
       definitionId: definition.id,
       templateId: definition.template,
@@ -106,18 +112,28 @@ export function buildProject(session: QcSession, files: DiscoveryFiles): Project
       datapointIds: deviceDatapoints.filter((item) => item.ko).map((item) => item.id),
       capabilities: catalog.capabilities,
       semanticType: catalog.semanticType,
+      hidden,
     });
   }
+
+  const devices = deviceDefinitions
+    .filter((device) => !device.hidden)
+    .map((device) => ({
+      ...device,
+      capabilities: integrationCapabilities(device.capabilities, datapoints),
+    }));
 
   return {
     id: session.projectId,
     projectId: session.projectId,
     userGroup: session.userGroup,
     designId: files.designId,
+    designSource: files.designSource,
     floors: parsed.floors.filter((floor) =>
       isVisible(floor.visibleInQc, floor.groupMask, session.userGroup),
     ),
     rooms,
+    deviceDefinitions,
     devices,
     placements,
     datapoints,
@@ -132,7 +148,7 @@ export async function maybeMergeRest(
   config: ConnectionConfig,
   project: Project,
   logger: Logger,
-): Promise<{ project: Project; restAvailable: boolean }> {
+): Promise<{ project: Project; restAvailable: boolean; restToken?: string }> {
   if (!config.rest?.enabled) {
     return { project, restAvailable: false };
   }
@@ -141,7 +157,39 @@ export async function maybeMergeRest(
   if (!info.available) {
     return { project, restAvailable: false };
   }
-  return { project, restAvailable: true };
+
+  let token = config.rest.token;
+  const clientId = config.rest.clientId ?? `gira-hs-${config.id}`;
+  if (!token) {
+    try {
+      token = await client.registerClient(clientId);
+    } catch (error) {
+      logger.warn("REST client registration failed; QC discovery continues", {
+        error: error instanceof Error ? error.message : "unknown",
+      });
+      return { project, restAvailable: true };
+    }
+  }
+
+  try {
+    const ui = await client.fetchUiConfig(token);
+    return {
+      project: {
+        ...project,
+        deviceDefinitions: mergeRestIntoDevices(project.deviceDefinitions, ui.functions),
+        devices: mergeRestIntoDevices(project.devices, ui.functions),
+      },
+      restAvailable: true,
+      restToken: token,
+    };
+  } catch (error) {
+    logger.warn("REST uiconfig merge failed; QC devices kept", {
+      error: error instanceof Error ? error.message : "unknown",
+    });
+    return { project, restAvailable: true, restToken: token };
+  }
 }
 
 export { mergeRestIntoDevices };
+export { resolveDesignAndTemplates } from "./design.ts";
+export type { DesignCache, DesignResolution } from "./design.ts";

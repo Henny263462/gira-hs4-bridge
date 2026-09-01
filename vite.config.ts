@@ -23,6 +23,8 @@ export default defineConfig({
           "packages/protocol/**",
           "packages/runtime/**",
           "packages/model/**",
+          "packages/product-host/**",
+          "packages/homebridge/**",
         ],
         env: { node: true },
         rules: { "no-console": "off" },

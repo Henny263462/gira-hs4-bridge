@@ -1,2 +1,7 @@
-export { downloadDiscoveryFiles, buildProject, maybeMergeRest } from "./discover.ts";
-export type { DiscoveryFiles } from "./discover.ts";
+export {
+  downloadDiscoveryFiles,
+  buildProject,
+  maybeMergeRest,
+  resolveDesignAndTemplates,
+} from "./discover.ts";
+export type { DiscoveryFiles, DesignCache, DesignResolution } from "./discover.ts";

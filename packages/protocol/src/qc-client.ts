@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import type { IncomingMessage } from "node:http";
-import { Agent as HttpsAgent } from "node:https";
+import type { TLSSocket } from "node:tls";
 import WebSocket from "ws";
 import { AuthenticationError, ConnectionError, ProtocolError, TlsError } from "@gira-hs/model";
 import type { ConnectionConfig, Logger, QcSession } from "@gira-hs/model";
@@ -13,7 +13,7 @@ import {
   QC_TYPE,
 } from "./codec.ts";
 import type { QcDecoded } from "./codec.ts";
-import { createTlsOptions } from "./tls.ts";
+import { createPinnedHttpsAgent, isTlsFailure, assertTlsPeer } from "./tls.ts";
 
 export type QcClientEvents = {
   message: [QcDecoded];
@@ -45,7 +45,6 @@ export class QcClient extends EventEmitter {
 
   async connect(): Promise<void> {
     const url = `wss://${this.config.host}:${this.config.port}/quad/ws`;
-    const tls = createTlsOptions(this.config.host, this.config.tls);
     const authorization = `Basic ${Buffer.from(`${this.config.username}:${this.config.password}`, "utf8").toString("base64")}`;
 
     await new Promise<void>((resolve, reject) => {
@@ -61,7 +60,7 @@ export class QcClient extends EventEmitter {
         reject(error);
       };
       const socket = new WebSocket(url, {
-        agent: new HttpsAgent(tls),
+        agent: createPinnedHttpsAgent(this.config.host, this.config.tls),
         headers: { Authorization: authorization },
       });
       this.socket = socket;
@@ -78,7 +77,34 @@ export class QcClient extends EventEmitter {
         onUpgradeError(response);
       });
 
+      socket.on("upgrade", (response) => {
+        try {
+          assertTlsPeer(response.socket as TLSSocket, this.config.tls);
+        } catch (error) {
+          socket.terminate();
+          fail(
+            error instanceof TlsError
+              ? error
+              : new TlsError("TLS peer verification failed", { cause: error }),
+          );
+        }
+      });
+
       socket.once("open", () => {
+        try {
+          const tlsSocket = (socket as WebSocket & { _socket?: TLSSocket })._socket;
+          if (tlsSocket) {
+            assertTlsPeer(tlsSocket, this.config.tls);
+          }
+        } catch (error) {
+          socket.terminate();
+          fail(
+            error instanceof TlsError
+              ? error
+              : new TlsError("TLS peer verification failed", { cause: error }),
+          );
+          return;
+        }
         this.lastActivity = Date.now();
         this.startKeepalive();
         this.logger.info("QC WebSocket connected", {
@@ -123,10 +149,9 @@ export class QcClient extends EventEmitter {
       });
 
       socket.on("error", (error) => {
-        const wrapped =
-          error instanceof Error && /fingerprint|certificate|SSL|TLS/i.test(error.message)
-            ? new TlsError(error.message, { cause: error })
-            : new ConnectionError("QC WebSocket error", { cause: error });
+        const wrapped = isTlsFailure(error)
+          ? new TlsError(error instanceof Error ? error.message : "TLS failure", { cause: error })
+          : new ConnectionError("QC WebSocket error", { cause: error });
         if (!settled) {
           fail(wrapped);
           return;

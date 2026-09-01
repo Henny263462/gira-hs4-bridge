@@ -137,7 +137,36 @@
               onclick={() => write(capability, 0)}
             >Off</button>
           </div>
-        {:else if capability.writable && ["brightness", "position", "tilt"].includes(capability.kind)}
+        {:else if capability.writable && capability.kind === "position"}
+          <div class="segmented-control" aria-label="Blind direction">
+            <button
+              class="btn ghost"
+              class:active-control={value !== undefined && !isActive(value)}
+              class:loading={writing === capability.id && writingValue === 0}
+              disabled={Boolean(writing) || status !== "ready"}
+              aria-pressed={value !== undefined && !isActive(value)}
+              type="button"
+              onclick={() => write(capability, 0)}
+            >Up</button>
+            <button
+              class="btn ghost"
+              class:active-control={value !== undefined && isActive(value)}
+              class:loading={writing === capability.id && writingValue === 1}
+              disabled={Boolean(writing) || status !== "ready"}
+              aria-pressed={value !== undefined && isActive(value)}
+              type="button"
+              onclick={() => write(capability, 1)}
+            >Down</button>
+          </div>
+        {:else if capability.writable && capability.kind === "tilt"}
+          <button
+            class="btn"
+            class:loading={writing === capability.id}
+            disabled={Boolean(writing) || status !== "ready"}
+            type="button"
+            onclick={() => write(capability, 1)}
+          >Stop</button>
+        {:else if capability.writable && capability.kind === "brightness"}
           <label class="range-control">
             <span class="sr-only">{capabilityLabel(capability.kind)}</span>
             <input

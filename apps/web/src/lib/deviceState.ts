@@ -23,7 +23,7 @@ export interface DeviceDetail extends Omit<DeviceWithState, "roomIds"> {
   }>;
 }
 
-const percentKinds = new Set(["brightness", "position", "tilt"]);
+const percentKinds = new Set(["brightness"]);
 const temperatureKinds = new Set(["temperature", "current_temperature", "target_temperature"]);
 
 export function capabilityValue(
@@ -44,11 +44,13 @@ export function isActive(value: StateValue | undefined): boolean {
 }
 
 export function formatCapabilityValue(kind: string, value: StateValue | undefined): string {
+  if (kind === "tilt") return "Stop command";
   if (value === undefined) return "No value";
   if (kind === "on" || kind === "binary" || kind === "contact") {
     if (kind === "contact") return isActive(value) ? "Open" : "Closed";
     return isActive(value) ? "On" : "Off";
   }
+  if (kind === "position") return isActive(value) ? "Down · closing" : "Up · opening";
   if (percentKinds.has(kind)) return `${Math.round(numericValue(value))} %`;
   if (temperatureKinds.has(kind)) {
     return `${numericValue(value).toLocaleString(undefined, { maximumFractionDigits: 1 })} °C`;
@@ -61,8 +63,8 @@ export function capabilityLabel(kind: string): string {
     on: "Power",
     binary: "Switch",
     brightness: "Brightness",
-    position: "Position",
-    tilt: "Tilt",
+    position: "Direction",
+    tilt: "Stop",
     target_temperature: "Target temperature",
     current_temperature: "Current temperature",
     temperature: "Temperature",

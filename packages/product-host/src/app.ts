@@ -14,11 +14,20 @@ import {
   type ProductHostMode,
   type WsEvent,
 } from "@gira-hs/api-contract";
-import { AuthenticationError, isGiraError, toErrorBody } from "@gira-hs/model";
+import { AuthenticationError, createLogger, isGiraError, toErrorBody } from "@gira-hs/model";
+import type { ConnectionConfig } from "@gira-hs/model";
+import {
+  formatFingerprint,
+  isTlsFailure,
+  probeTlsCertificate,
+  UNTRUSTED_CERT_HINT,
+} from "@gira-hs/protocol";
+import { GiraRuntime } from "@gira-hs/runtime";
 import type { BridgeManager } from "./bridge.ts";
 import { hashPassword, randomToken, verifyPassword } from "./auth/passwords.ts";
 import { allowedOrigins, originAllowed } from "./origin.ts";
 import type { FileStores, StoredConnection, StoredUser } from "./persistence/stores.ts";
+import { jsonSafe } from "./json.ts";
 import { resolveIndexHtml, resolveStaticFile } from "./static.ts";
 
 export const SESSION_COOKIE = "gira_hs_session";
@@ -35,15 +44,23 @@ const connectionSchema = z.object({
   host: z.string().min(1),
   port: z.number().int().min(1).default(443),
   username: z.string().min(1),
-  password: z.string().min(1),
+  password: z.string().max(256).optional().default(""),
   tls: z
     .object({
       fingerprintSha256: z.string().optional(),
       caPem: z.string().optional(),
+      useSystemCa: z.boolean().optional(),
     })
     .default({}),
   rest: z.object({ enabled: z.boolean(), clientId: z.string().optional() }).optional(),
   primary: z.boolean().optional(),
+  designId: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{1,16}$/)
+      .optional(),
+  ),
 });
 
 const loginSchema = z.object({
@@ -52,9 +69,12 @@ const loginSchema = z.object({
 });
 
 const setupSchema = z.object({
-  username: z.string().min(1).max(64),
-  password: z.string().min(8).max(256),
-  passwordConfirm: z.string().min(8).max(256),
+  username: z.string().trim().min(1, "Username is required").max(64),
+  password: z.string().min(8, "Password must be at least 8 characters").max(256),
+  passwordConfirm: z
+    .string()
+    .min(8, "Password confirmation must be at least 8 characters")
+    .max(256),
 });
 
 const changePasswordSchema = z.object({
@@ -96,6 +116,63 @@ const PUBLIC_AUTH = new Set([
   `POST ${API_PREFIX}/auth/login`,
   `POST ${API_PREFIX}/auth/setup`,
 ]);
+
+function storedConnection(id: string, data: z.infer<typeof connectionSchema>): StoredConnection {
+  return {
+    id,
+    name: data.name,
+    host: data.host,
+    port: data.port,
+    username: data.username,
+    tls: data.tls,
+    rest: data.rest,
+    primary: data.primary,
+    designId: data.designId,
+  };
+}
+
+function runtimeConfigFromBody(
+  id: string,
+  data: z.infer<typeof connectionSchema>,
+  password: string,
+): ConnectionConfig {
+  return {
+    id,
+    name: data.name,
+    host: data.host,
+    port: data.port,
+    username: data.username,
+    password,
+    tls: data.tls,
+    designId: data.designId,
+    rest: data.rest ? { enabled: data.rest.enabled, clientId: data.rest.clientId } : undefined,
+  };
+}
+
+async function connectionFaultBody(
+  error: unknown,
+  host: string,
+  port: number,
+): Promise<{ error: Record<string, unknown> }> {
+  const body = toErrorBody(error);
+  if (isTlsFailure(error) || /certificate|UNABLE_TO_VERIFY/i.test(body.error.message)) {
+    try {
+      const probe = await probeTlsCertificate(host, port);
+      return {
+        error: {
+          code: "TlsError",
+          message: `${UNTRUSTED_CERT_HINT} Observed fingerprint: ${formatFingerprint(probe.fingerprintSha256)}.`,
+          observedFingerprintSha256: probe.fingerprintSha256,
+          subject: probe.subject,
+          issuer: probe.issuer,
+        },
+      };
+    } catch {
+      return { error: { code: "TlsError", message: UNTRUSTED_CERT_HINT } };
+    }
+  }
+  return body;
+}
 
 function cookieSecure(c: Context, trustProxy: boolean): boolean {
   if (new URL(c.req.url).protocol === "https:") {
@@ -244,7 +321,15 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   app.post(`${API_PREFIX}/auth/setup`, async (c) => {
     const parsed = setupSchema.safeParse(await c.req.json());
     if (!parsed.success) {
-      return c.json({ error: { code: "WriteRejectedError", message: "Invalid setup body" } }, 400);
+      return c.json(
+        {
+          error: {
+            code: "WriteRejectedError",
+            message: parsed.error.issues[0]?.message ?? "Invalid setup body",
+          },
+        },
+        400,
+      );
     }
     if (parsed.data.password !== parsed.data.passwordConfirm) {
       return c.json(
@@ -346,21 +431,40 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     });
   });
 
-  app.get(`${API_PREFIX}/project`, (c) => c.json(bridge.primary()?.project ?? null));
+  app.get(`${API_PREFIX}/project`, (c) => c.json(jsonSafe(bridge.primary()?.project ?? null)));
 
-  app.get(`${API_PREFIX}/rooms`, (c) => c.json(bridge.primary()?.rooms ?? []));
+  app.get(`${API_PREFIX}/rooms`, (c) =>
+    c.json(
+      jsonSafe(
+        (bridge.primary()?.rooms ?? []).map((room) => ({
+          id: room.id,
+          name: room.name,
+          floorId: room.floorId,
+        })),
+      ),
+    ),
+  );
 
   app.get(`${API_PREFIX}/devices`, (c) => {
     const runtime = bridge.primary();
     const devices = (runtime?.devices ?? []).map((device) => ({
-      ...device,
+      id: device.id,
+      name: device.name,
+      templateId: device.templateId,
+      semanticType: device.semanticType,
+      capabilities: device.capabilities.map((capability) => ({
+        id: capability.id,
+        kind: capability.kind,
+        writable: capability.writable,
+        ko: capability.ko,
+      })),
       roomIds:
         runtime?.project?.placements
           .filter((item) => item.deviceId === device.id)
           .map((item) => item.roomId) ?? [],
       state: runtime?.getState(device.id) ?? {},
     }));
-    return c.json(devices);
+    return c.json(jsonSafe(devices));
   });
 
   app.get(`${API_PREFIX}/devices/:id`, (c) => {
@@ -369,14 +473,34 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     if (!device) {
       return c.json({ error: { code: "DiscoveryError", message: "Device not found" } }, 404);
     }
-    return c.json({
-      ...device,
-      state: runtime?.getState(device.id) ?? {},
-      placements: runtime?.project?.placements.filter((item) => item.deviceId === device.id) ?? [],
-    });
+    return c.json(
+      jsonSafe({
+        id: device.id,
+        name: device.name,
+        templateId: device.templateId,
+        semanticType: device.semanticType,
+        capabilities: device.capabilities.map((capability) => ({
+          id: capability.id,
+          kind: capability.kind,
+          writable: capability.writable,
+          ko: capability.ko,
+          slot: capability.slot,
+        })),
+        state: runtime?.getState(device.id) ?? {},
+        placements: (runtime?.project?.placements ?? [])
+          .filter((item) => item.deviceId === device.id)
+          .map((item) => ({
+            id: item.id,
+            roomId: item.roomId,
+            label: item.label,
+          })),
+      }),
+    );
   });
 
-  app.get(`${API_PREFIX}/datapoints`, (c) => c.json(bridge.primary()?.project?.datapoints ?? []));
+  app.get(`${API_PREFIX}/datapoints`, (c) =>
+    c.json(jsonSafe(bridge.primary()?.project?.datapoints ?? [])),
+  );
 
   app.post(`${API_PREFIX}/discovery/rescan`, async (c) => {
     const runtime = bridge.primary();
@@ -426,27 +550,79 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     return c.json(config.connections);
   });
 
+  app.post(`${API_PREFIX}/connections/tls-probe`, async (c) => {
+    const parsed = z
+      .object({ host: z.string().min(1), port: z.number().int().min(1).default(443) })
+      .safeParse(await c.req.json());
+    if (!parsed.success) {
+      return c.json({ error: { code: "WriteRejectedError", message: "Host is required" } }, 400);
+    }
+    try {
+      const probe = await probeTlsCertificate(parsed.data.host, parsed.data.port);
+      return c.json(probe);
+    } catch (error) {
+      return c.json(toErrorBody(error), 400);
+    }
+  });
+
+  app.post(`${API_PREFIX}/connections/test`, async (c) => {
+    const parsed = connectionSchema.safeParse(await c.req.json());
+    if (!parsed.success) {
+      return c.json({ error: { code: "WriteRejectedError", message: "Invalid connection" } }, 400);
+    }
+    const password = parsed.data.password.trim();
+    const storedPassword = parsed.data.id
+      ? ((await stores.secrets.load()).passwords[parsed.data.id] ?? "")
+      : "";
+    const resolved = password || storedPassword;
+    if (!resolved) {
+      return c.json(
+        { error: { code: "WriteRejectedError", message: "Password is required" } },
+        400,
+      );
+    }
+    const runtime = new GiraRuntime(
+      runtimeConfigFromBody(parsed.data.id ?? crypto.randomUUID(), parsed.data, resolved),
+      { logger: createLogger({ name: "connection-test" }), autoReconnect: false },
+    );
+    try {
+      await runtime.connect();
+      const diagnostics = runtime.diagnostics();
+      return c.json({
+        ok: true,
+        status: diagnostics.status,
+        designId: diagnostics.designId,
+        designSource: diagnostics.designSource,
+        projectId: diagnostics.projectId,
+        deviceCount: diagnostics.deviceCount,
+        roomCount: diagnostics.roomCount,
+      });
+    } catch (error) {
+      return c.json(await connectionFaultBody(error, parsed.data.host, parsed.data.port), 400);
+    } finally {
+      await runtime.disconnect();
+    }
+  });
+
   app.put(`${API_PREFIX}/connections`, async (c) => {
     const parsed = connectionSchema.safeParse(await c.req.json());
     if (!parsed.success) {
       return c.json({ error: { code: "WriteRejectedError", message: "Invalid connection" } }, 400);
     }
     const id = parsed.data.id ?? crypto.randomUUID();
-    const stored: StoredConnection = {
-      id,
-      name: parsed.data.name,
-      host: parsed.data.host,
-      port: parsed.data.port,
-      username: parsed.data.username,
-      tls: parsed.data.tls,
-      rest: parsed.data.rest,
-      primary: parsed.data.primary,
-    };
+    const stored = storedConnection(id, parsed.data);
     const config = await stores.config.load();
+    const secrets = await stores.secrets.load();
+    const password = parsed.data.password.trim() || secrets.passwords[id] || "";
+    if (!password) {
+      return c.json(
+        { error: { code: "WriteRejectedError", message: "Password is required" } },
+        400,
+      );
+    }
     const next = config.connections.filter((item) => item.id !== id);
     next.push(stored);
-    const secrets = await stores.secrets.load();
-    secrets.passwords[id] = parsed.data.password;
+    secrets.passwords[id] = password;
     await stores.secrets.save(secrets);
     await stores.config.save({
       ...config,
@@ -465,10 +641,46 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
         nextSecrets.restTokens[id] = runtime.restToken;
         await stores.secrets.save(nextSecrets);
       }
+      const resolvedDesignId = runtime.diagnostics().designId;
+      if (resolvedDesignId && stored.designId !== resolvedDesignId) {
+        stored.designId = resolvedDesignId;
+        const latest = await stores.config.load();
+        await stores.config.save({
+          ...latest,
+          connections: latest.connections.map((item) => (item.id === id ? stored : item)),
+        });
+      }
       return c.json({ ok: true, id });
     } catch (error) {
-      return c.json(toErrorBody(error), 400);
+      return c.json(await connectionFaultBody(error, parsed.data.host, parsed.data.port), 400);
     }
+  });
+
+  app.delete(`${API_PREFIX}/connections/:id`, async (c) => {
+    const id = c.req.param("id");
+    const config = await stores.config.load();
+    const existing = config.connections.find((item) => item.id === id);
+    if (!existing) {
+      return c.json(
+        { error: { code: "WriteRejectedError", message: "Connection not found" } },
+        404,
+      );
+    }
+    await bridge.remove(id);
+    const secrets = await stores.secrets.load();
+    delete secrets.passwords[id];
+    delete secrets.restTokens[id];
+    await stores.secrets.save(secrets);
+    const remaining = config.connections.filter((item) => item.id !== id);
+    const primaryId = config.primaryId === id ? remaining[0]?.id : config.primaryId;
+    await stores.config.save({
+      ...config,
+      connections: remaining,
+      primaryId,
+      bind,
+      port,
+    });
+    return c.json({ ok: true });
   });
 
   if (webDir && existsSync(webDir)) {

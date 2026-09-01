@@ -18,6 +18,8 @@ export interface FakeHomeServerOptions {
   pluginXml?: string;
   values?: Record<string, { value: string | number; isString?: boolean }>;
   designId?: string;
+  extraDesignIds?: string[];
+  omitConfigXml?: boolean;
 }
 
 export interface FakeHomeServerInfo {
@@ -38,6 +40,8 @@ export class FakeHomeServer {
   pluginXml?: string;
   values: Record<string, { value: string | number; isString?: boolean }>;
   designId: string;
+  extraDesignIds: string[];
+  omitConfigXml: boolean;
   writes: Array<{ ko: string; value: string }> = [];
   holdScan = false;
 
@@ -57,6 +61,8 @@ export class FakeHomeServer {
     this.pluginXml = options.pluginXml;
     this.values = options.values ?? {};
     this.designId = options.designId ?? "4";
+    this.extraDesignIds = options.extraDesignIds ?? [];
+    this.omitConfigXml = options.omitConfigXml ?? false;
   }
 
   get address(): FakeHomeServerInfo {
@@ -196,8 +202,16 @@ export class FakeHomeServer {
 
     const map: Record<string, string | undefined> = {
       "/quad/client/client_project.xml": this.projectXml,
-      "/quad/client/config.xml": `<config><design key="${this.designId}"/></config>`,
+      ...(this.omitConfigXml
+        ? {}
+        : { "/quad/client/config.xml": `<config><design key="${this.designId}"/></config>` }),
       [`/quad/client/design_${this.designId}/client_templates.xml`]: this.templatesXml,
+      ...Object.fromEntries(
+        this.extraDesignIds.map((id) => [
+          `/quad/client/design_${id}/client_templates.xml`,
+          this.templatesXml,
+        ]),
+      ),
       "/quad/client/quad_plugin.xml": this.pluginXml,
       "/api/v2/": JSON.stringify({
         info: "GDS-REST-API",

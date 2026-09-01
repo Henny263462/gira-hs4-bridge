@@ -123,6 +123,7 @@ export class GiraProductHost {
       bind: this.bind,
       port: this.listeningPort,
       mode: this.mode,
+      dataDir: this.dataDir,
     });
     return { port: this.listeningPort };
   }
@@ -164,6 +165,7 @@ export class GiraProductHost {
     username?: string;
     password?: string;
     tls?: { fingerprint?: string; fingerprintSha256?: string };
+    designId?: string;
   }): Promise<void> {
     if (!input.host || !input.username || !input.password) {
       return;
@@ -194,6 +196,7 @@ export class GiraProductHost {
           tls: {
             fingerprintSha256: input.tls?.fingerprintSha256 ?? input.tls?.fingerprint,
           },
+          designId: input.designId,
           primary: true,
         },
       ],

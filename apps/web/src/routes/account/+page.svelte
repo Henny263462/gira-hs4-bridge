@@ -5,6 +5,8 @@
   let currentPassword = $state("");
   let newPassword = $state("");
   let message = $state("");
+  let messageKind = $state("ok");
+  let busy = $state("");
 
   async function load() {
     const status = await authStatus();
@@ -13,6 +15,7 @@
 
   async function changePassword() {
     message = "";
+    busy = "password";
     try {
       await api("/api/v1/auth/change-password", {
         method: "POST",
@@ -20,15 +23,26 @@
       });
       currentPassword = "";
       newPassword = "";
+      messageKind = "ok";
       message = "Password updated.";
     } catch (error) {
+      messageKind = "error";
       message = error instanceof Error ? error.message : "Failed";
+    } finally {
+      busy = "";
     }
   }
 
   async function logout() {
-    await api("/api/v1/auth/logout", { method: "POST" });
-    window.location.replace("/login");
+    busy = "logout";
+    try {
+      await api("/api/v1/auth/logout", { method: "POST" });
+      window.location.replace("/login");
+    } catch (error) {
+      messageKind = "error";
+      message = error instanceof Error ? error.message : "Failed";
+      busy = "";
+    }
   }
 
   void load();
@@ -37,13 +51,17 @@
 <h1>Account</h1>
 <p class="lead">Passwords are stored as Argon2id hashes. Sessions live in HttpOnly cookies.</p>
 
-<section class="card" style="max-width: 520px;">
-  <p>Signed in as <strong>{username}</strong></p>
-  <div class="field"><span>Current password</span><input type="password" bind:value={currentPassword} /></div>
-  <div class="field"><span>New password</span><input type="password" bind:value={newPassword} /></div>
+<section class="card form-card" aria-busy={Boolean(busy)}>
+  <p>Signed in as <strong>{username || "…"}</strong></p>
+  <div class="field"><span>Current password</span><input type="password" bind:value={currentPassword} disabled={Boolean(busy)} /></div>
+  <div class="field"><span>New password</span><input type="password" bind:value={newPassword} disabled={Boolean(busy)} /></div>
   <div class="row">
-    <button class="btn" onclick={changePassword}>Change password</button>
-    <button class="btn ghost" onclick={logout}>Log out</button>
+    <button class="btn" class:loading={busy === "password"} disabled={Boolean(busy)} onclick={changePassword}>
+      {busy === "password" ? "Updating…" : "Change password"}
+    </button>
+    <button class="btn ghost" class:loading={busy === "logout"} disabled={Boolean(busy)} onclick={logout}>
+      {busy === "logout" ? "Signing out…" : "Log out"}
+    </button>
   </div>
-  {#if message}<p class="muted">{message}</p>{/if}
+  {#if message}<p class={messageKind === "ok" ? "ok" : "error"}>{message}</p>{/if}
 </section>

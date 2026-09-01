@@ -248,8 +248,8 @@ export class GiraRuntime extends EventEmitter {
         }
         this.setStatus("loading_project");
         const files = await downloadDiscoveryFiles(this.config, session, this.logger, undefined, {
-          designId: this.project?.designId,
-          source: this.project?.designSource,
+          designId: this.config.designId ?? this.project?.designId,
+          source: this.config.designId ? "cached" : this.project?.designSource,
         });
         this.project = buildProject(session, files);
         const rest = await maybeMergeRest(this.config, this.project, this.logger);

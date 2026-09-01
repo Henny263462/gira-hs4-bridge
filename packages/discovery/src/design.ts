@@ -79,10 +79,12 @@ export async function resolveDesignAndTemplates(
     return { designId: probed[0].id, source: "probe", templatesXml: probed[0].xml };
   }
 
+  const ids = probed.map((item) => item.id);
   throw new DiscoveryError(
     probed.length === 0
       ? "Could not locate a QuadClient design/client_templates.xml"
-      : `Multiple QuadClient designs found (${probed.map((item) => item.id).join(", ")}); refusing to guess`,
+      : `Multiple QuadClient designs found (${ids.join(", ")}); choose one in Connections`,
+    { candidateDesignIds: ids },
   );
 }
 

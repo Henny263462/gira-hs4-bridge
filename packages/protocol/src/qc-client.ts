@@ -13,7 +13,7 @@ import {
   QC_TYPE,
 } from "./codec.ts";
 import type { QcDecoded } from "./codec.ts";
-import { createPinnedHttpsAgent, isTlsFailure, assertTlsPeer } from "./tls.ts";
+import { createPinnedHttpsAgent, isTlsFailure, assertTlsPeer, explainTlsError } from "./tls.ts";
 
 export type QcClientEvents = {
   message: [QcDecoded];
@@ -150,7 +150,7 @@ export class QcClient extends EventEmitter {
 
       socket.on("error", (error) => {
         const wrapped = isTlsFailure(error)
-          ? new TlsError(error instanceof Error ? error.message : "TLS failure", { cause: error })
+          ? explainTlsError(error)
           : new ConnectionError("QC WebSocket error", { cause: error });
         if (!settled) {
           fail(wrapped);

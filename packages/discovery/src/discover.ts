@@ -38,7 +38,10 @@ export async function downloadDiscoveryFiles(
   };
   const project = await http.request({ ...common, path: "/quad/client/client_project.xml" });
   const projectXml = project.body.toString("utf8");
-  const design = await resolveDesignAndTemplates(http, common, projectXml, logger, cache);
+  const design = await resolveDesignAndTemplates(http, common, projectXml, logger, {
+    designId: cache?.designId ?? config.designId,
+    source: cache?.source ?? (config.designId ? "cached" : undefined),
+  });
   const plugin = await http.request({
     ...common,
     path: "/quad/client/quad_plugin.xml",

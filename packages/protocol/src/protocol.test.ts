@@ -8,7 +8,7 @@ import { QcClient } from "./qc-client.ts";
 import { silentLogger, TlsError } from "@gira-hs/model";
 import { unzipSafely, sanitizeZipPath } from "./safe-zip.ts";
 import { parseXml } from "./safe-xml.ts";
-import { isTlsFailure } from "./tls.ts";
+import { isTlsFailure, probeTlsCertificate } from "./tls.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../");
 const projectXml = readFileSync(
@@ -137,6 +137,12 @@ describe("fake HomeServer lifecycle", () => {
     );
     await expect(client.connect()).rejects.toBeInstanceOf(TlsError);
     client.disconnect();
+  });
+
+  it("probes a self-signed certificate without trusting it", async () => {
+    const probe = await probeTlsCertificate(fake.address.host, fake.address.port);
+    expect(probe.fingerprintSha256).toBe(fake.address.fingerprint);
+    expect(probe.authorized).toBe(false);
   });
 
   it("accepts a self-signed cert with the correct fingerprint and rejects a wrong pin", async () => {

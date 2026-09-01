@@ -24,6 +24,7 @@ interface GiraConfig extends PlatformConfig {
   username?: string;
   password?: string;
   tls?: { fingerprint?: string };
+  designId?: string;
   dataDir?: string;
   management?: {
     enabled?: boolean;
@@ -73,6 +74,7 @@ export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
       username: this.config.username,
       password: this.config.password,
       tls: this.config.tls,
+      designId: this.config.designId,
     });
     this.unsubscribe = this.host.subscribe((_id, event) => {
       if (event.type === "ready") {

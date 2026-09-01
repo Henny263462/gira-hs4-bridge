@@ -66,11 +66,14 @@ export interface ConnectionConfig {
   password: string;
   tls: TlsConfig;
   rest?: RestConfig;
+  /** Pinned QuadClient design folder, e.g. "4" for /quad/client/design_4/. */
+  designId?: string;
 }
 
 export interface TlsConfig {
   fingerprintSha256?: string;
   caPem?: string;
+  useSystemCa?: boolean;
 }
 
 export interface RestConfig {

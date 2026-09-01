@@ -12,13 +12,24 @@ export interface ServerOptions {
   devOrigin?: string;
 }
 
+function defaultDataDir(here: string): string {
+  if (process.env.GIRA_HS_DATA_DIR) {
+    return process.env.GIRA_HS_DATA_DIR;
+  }
+  const repoRoot = join(here, "../../..");
+  if (existsSync(join(repoRoot, "pnpm-workspace.yaml"))) {
+    return join(repoRoot, "data");
+  }
+  return join(process.cwd(), "data");
+}
+
 export async function startServer(
   options: ServerOptions = {},
 ): Promise<{ port: number; close: () => Promise<void> }> {
   const here = dirname(fileURLToPath(import.meta.url));
   const defaultWeb = join(here, "../../web/build");
   const host = new GiraProductHost({
-    dataDir: options.dataDir ?? process.env.GIRA_HS_DATA_DIR ?? join(process.cwd(), "data"),
+    dataDir: options.dataDir ?? defaultDataDir(here),
     bind: options.bind ?? process.env.GIRA_HS_BIND ?? "127.0.0.1",
     port: options.port ?? Number(process.env.GIRA_HS_HTTP_PORT ?? 8787),
     webDir:

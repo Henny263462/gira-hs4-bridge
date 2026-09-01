@@ -12,6 +12,7 @@ export interface StoredConnection {
   tls: TlsConfig;
   rest?: { enabled: boolean; clientId?: string };
   primary?: boolean;
+  designId?: string;
 }
 
 export interface PublicConfig {
@@ -196,6 +197,7 @@ export class FileStores {
       username: connection.username,
       password: secrets.passwords[connection.id] ?? "",
       tls: connection.tls,
+      designId: connection.designId,
       rest: connection.rest
         ? {
             enabled: connection.rest.enabled,

@@ -15,7 +15,9 @@ node scripts/e2e-local.mjs
 Server: `http://127.0.0.1:8787`  
 Web-Dev: `http://127.0.0.1:5173` (proxied `/api`, `GIRA_HS_DEV_ORIGIN`)
 
-Der erste Start öffnet `/setup`. Danach Session-Login.
+Der erste Start öffnet `/setup`. Passwort mindestens **8 Zeichen**. Danach Session-Login.
+
+Daten liegen im Repo unter `data/` (auch bei `vp run -r --parallel dev`).
 
 Tests verwenden synthetische Fixtures und den Fake-HomeServer. Kein privater HomeServer.
 

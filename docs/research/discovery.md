@@ -22,7 +22,7 @@ Er ist erst vollständig, wenn Typ 95 empfangen wurde **und** die nötigen Proje
 12. Plugins inventarisieren / bekannte Adapter
 ```
 
-Design-ID: OBSERVED im QuadClient-`config.xml` als `design/@key`. Fehlt sie, `client_project.xml` `/info` und vorhandene `design_*`-Ordner prüfen. Fallback UNKNOWN, wenn mehrere Designs existieren.
+Design-ID: OBSERVED im QuadClient-`config.xml` als `design/@key`. Fehlt sie, `client_project.xml` `/info` und vorhandene `design_*`-Ordner prüfen. Fallback UNKNOWN, wenn mehrere Designs existieren — dann muss die Design-ID in Connections gesetzt werden, kein automatisches Raten.
 
 ## Projektdateien herunterladen
 

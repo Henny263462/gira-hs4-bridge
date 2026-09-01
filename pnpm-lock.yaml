@@ -481,6 +481,9 @@ importers:
       '@gira-hs/model':
         specifier: workspace:*
         version: link:../model
+      '@gira-hs/protocol':
+        specifier: workspace:*
+        version: link:../protocol
       '@gira-hs/runtime':
         specifier: workspace:*
         version: link:../runtime
@@ -500,9 +503,6 @@ importers:
         specifier: 'catalog:'
         version: 4.5.4
     devDependencies:
-      '@gira-hs/protocol':
-        specifier: workspace:*
-        version: link:../protocol
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3

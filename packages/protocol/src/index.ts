@@ -13,12 +13,17 @@ export {
   createTlsOptions,
   createPinnedHttpsAgent,
   normalizeFingerprint,
+  formatFingerprint,
   sha256Fingerprint,
   fingerprintsEqual,
   assertTlsPeer,
   assertTrustedCertificate,
   isTlsFailure,
+  explainTlsError,
+  probeTlsCertificate,
+  UNTRUSTED_CERT_HINT,
 } from "./tls.ts";
+export type { TlsProbeResult } from "./tls.ts";
 export { HsHttpClient, HTTP_LIMITS, maxBytesForPath } from "./http.ts";
 export type { HsHttpRequest, HsHttpResponse } from "./http.ts";
 export { QcClient } from "./qc-client.ts";

@@ -108,4 +108,96 @@ describe("design resolution", () => {
     expect(files.designId).toBe("7");
     expect(files.designSource).toBe("config.xml");
   });
+
+  it("refuses to guess when several designs exist and none is pinned", async () => {
+    const ambiguous = new FakeHomeServer({
+      projectXml: readFileSync(
+        join(root, "fixtures/projects/synthetic/qc-client-project.xml"),
+        "utf8",
+      ),
+      templatesXml: readFileSync(
+        join(root, "fixtures/projects/synthetic/client-templates.xml"),
+        "utf8",
+      ),
+      designId: "4",
+      extraDesignIds: ["2", "5", "6"],
+      omitConfigXml: true,
+    });
+    const info = await ambiguous.start();
+    try {
+      await expect(
+        downloadDiscoveryFiles(
+          {
+            id: "lab",
+            name: "Lab",
+            host: info.host,
+            port: info.port,
+            username: ambiguous.username,
+            password: ambiguous.password,
+            tls: { fingerprintSha256: info.fingerprint },
+          },
+          {
+            sessionKey: ambiguous.sessionKey,
+            projectId: ambiguous.projectId,
+            userGroup: 1,
+            isSystemUser: false,
+            hasNormalPassword: true,
+            systemPasswordPresent: false,
+            systemId: "synthetic-system",
+          },
+          silentLogger,
+        ),
+      ).rejects.toMatchObject({
+        code: "DiscoveryError",
+        candidateDesignIds: ["2", "4", "5", "6"],
+      });
+    } finally {
+      await ambiguous.stop();
+    }
+  });
+
+  it("uses a pinned design when several folders exist", async () => {
+    const ambiguous = new FakeHomeServer({
+      projectXml: readFileSync(
+        join(root, "fixtures/projects/synthetic/qc-client-project.xml"),
+        "utf8",
+      ),
+      templatesXml: readFileSync(
+        join(root, "fixtures/projects/synthetic/client-templates.xml"),
+        "utf8",
+      ),
+      designId: "4",
+      extraDesignIds: ["2", "5", "6"],
+      omitConfigXml: true,
+    });
+    const info = await ambiguous.start();
+    try {
+      const files = await downloadDiscoveryFiles(
+        {
+          id: "lab",
+          name: "Lab",
+          host: info.host,
+          port: info.port,
+          username: ambiguous.username,
+          password: ambiguous.password,
+          tls: { fingerprintSha256: info.fingerprint },
+          designId: "4",
+        },
+        {
+          sessionKey: ambiguous.sessionKey,
+          projectId: ambiguous.projectId,
+          userGroup: 1,
+          isSystemUser: false,
+          hasNormalPassword: true,
+          systemPasswordPresent: false,
+          systemId: "synthetic-system",
+        },
+        silentLogger,
+      );
+      expect(files.designId).toBe("4");
+      expect(files.designSource).toBe("cached");
+    } finally {
+      await ambiguous.stop();
+    }
+  });
 });

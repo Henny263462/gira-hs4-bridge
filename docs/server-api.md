@@ -25,7 +25,10 @@ Nach dem ersten Admin sind alle übrigen Endpunkte session-geschützt, inklusive
 - `GET /api/v1/diagnostics`
 - `GET /api/v1/integrations`
 - `GET /api/v1/connections`
+- `POST /api/v1/connections/tls-probe`
+- `POST /api/v1/connections/test`
 - `PUT /api/v1/connections`
+- `DELETE /api/v1/connections/:id`
 
 Fehler:
 

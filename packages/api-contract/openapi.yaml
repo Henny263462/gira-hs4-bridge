@@ -83,6 +83,41 @@ paths:
           description: Accepted
         "400":
           description: Rejected
+  /api/v1/connections:
+    get:
+      summary: Stored HomeServer connections
+      responses:
+        "200":
+          description: Connections
+    put:
+      summary: Save a connection and connect
+      responses:
+        "200":
+          description: Saved
+        "400":
+          description: Invalid or connect failed
+  /api/v1/connections/test:
+    post:
+      summary: Test HomeServer credentials without saving
+      responses:
+        "200":
+          description: Connected
+        "400":
+          description: Connect failed
+  /api/v1/connections/{id}:
+    delete:
+      summary: Delete a stored connection
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+        "404":
+          description: Not found
   /api/v1/diagnostics:
     get:
       summary: Diagnostics without secrets

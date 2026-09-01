@@ -17,6 +17,11 @@
           "fingerprint": { "title": "SHA-256 fingerprint", "type": "string" }
         }
       },
+      "designId": {
+        "title": "QuadClient design ID",
+        "type": "string",
+        "description": "Required only if the HomeServer has several design_* folders and config.xml does not name one."
+      },
       "management": {
         "title": "Embedded management UI",
         "type": "object",

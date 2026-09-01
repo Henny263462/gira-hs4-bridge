@@ -62,8 +62,14 @@ export class ProjectParseError extends GiraError {
 }
 
 export class DiscoveryError extends GiraError {
-  constructor(message: string, options?: { cause?: unknown; retryable?: boolean }) {
+  readonly candidateDesignIds?: string[];
+
+  constructor(
+    message: string,
+    options?: { cause?: unknown; retryable?: boolean; candidateDesignIds?: string[] },
+  ) {
     super("DiscoveryError", message, options);
+    this.candidateDesignIds = options?.candidateDesignIds;
   }
 }
 
@@ -83,7 +89,20 @@ export function isGiraError(value: unknown): value is GiraError {
   return value instanceof GiraError;
 }
 
-export function toErrorBody(error: unknown): { error: { code: string; message: string } } {
+export function toErrorBody(error: unknown): {
+  error: { code: string; message: string; candidateDesignIds?: string[] };
+} {
+  if (error instanceof DiscoveryError) {
+    return {
+      error: {
+        code: error.code,
+        message: error.message,
+        ...(error.candidateDesignIds?.length
+          ? { candidateDesignIds: error.candidateDesignIds }
+          : {}),
+      },
+    };
+  }
   if (error instanceof GiraError) {
     return { error: { code: error.code, message: error.message } };
   }

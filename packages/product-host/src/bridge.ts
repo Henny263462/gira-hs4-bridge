@@ -45,6 +45,17 @@ export class BridgeManager extends EventEmitter {
     return runtime;
   }
 
+  async remove(id: string): Promise<void> {
+    const existing = this.runtimes.get(id);
+    if (existing) {
+      await existing.disconnect();
+      this.runtimes.delete(id);
+    }
+    if (this.primaryId === id) {
+      this.primaryId = this.list()[0]?.config.id;
+    }
+  }
+
   async disconnectAll(): Promise<void> {
     await Promise.all([...this.runtimes.values()].map((runtime) => runtime.disconnect()));
     this.runtimes.clear();

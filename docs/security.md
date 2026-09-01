@@ -8,7 +8,7 @@ Die Management-API ist kein offenes LAN-Dashboard.
 - REST und WebSocket teilen dieselbe Session-Grenze.
 - CORS ist in Production geschlossen. Dev darf ausschließlich `GIRA_HS_DEV_ORIGIN` erlauben, niemals `*`.
 - CSRF: SameSite-Cookies, Origin-Prüfung, `X-CSRF-Token`.
-- TLS zum HomeServer bleibt an. Self-Signed nur mit SHA-256-Fingerprint oder explizitem CA-PEM.
+- TLS zum HomeServer bleibt an. Self-Signed nur mit SHA-256-Fingerprint oder explizitem CA-PEM. Die UI kann das Peer-Zertifikat lesen (Probe), ohne es automatisch zu vertrauen. Optional: OS-Zertifikatsspeicher (`useSystemCa`). Node nutzt den Windows-Store nicht von selbst.
 - Fingerprint-Pinning prüft das Peer-Zertifikat nach dem Handshake (constant-time compare) und hängt nicht von einer erfolgreichen CA-Prüfung ab.
 - XML ohne DTD/ENTITY, mit Limits für Größe, Tiefe, Elemente und Attribute.
 - HTTP-Bodies vom HomeServer sind begrenzt (`ProjectDownloadError` bei Überschreitung).

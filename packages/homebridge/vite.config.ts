@@ -12,6 +12,7 @@ export default defineConfig({
       onlyBundle: false,
       alwaysBundle: [
         /^@gira-hs\//,
+        "@modelcontextprotocol/sdk",
         "hono",
         "@hono/node-server",
         "@noble/hashes",

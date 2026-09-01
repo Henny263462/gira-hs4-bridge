@@ -2,6 +2,7 @@ import type { IncomingMessage } from "node:http";
 import type { Server as HttpServer } from "node:http";
 import { WebSocketServer } from "ws";
 import type { FileStores } from "./persistence/stores.ts";
+import { lookupApiKey } from "./persistence/api-keys.ts";
 import type { BridgeManager } from "./bridge.ts";
 import { parseCookieHeader, SESSION_COOKIE, toWsEvent } from "./app.ts";
 import { originAllowed } from "./origin.ts";
@@ -37,15 +38,18 @@ export function attachWebSocket(options: {
         socket.send(JSON.stringify(event));
       }
     };
-    send(
-      toWsEvent("primary", {
+    for (const event of toWsEvent(
+      "primary",
+      {
         type: "status",
         status: options.bridge.primary()?.status ?? "disconnected",
-      }),
-    );
+      },
+      options.bridge.primary(),
+    )) {
+      send(event);
+    }
     const onEvent = (id: string, event: { type: string } & Record<string, unknown>): void => {
-      const mapped = toWsEvent(id, event);
-      if (mapped) {
+      for (const mapped of toWsEvent(id, event, options.bridge.primary())) {
         send(mapped);
       }
     };
@@ -66,6 +70,12 @@ export async function authorizeUpgrade(
   }
   if (!originAllowed(request.headers.origin, allowed)) {
     return false;
+  }
+  const header = request.headers.authorization;
+  if (typeof header === "string" && header.startsWith("Bearer ")) {
+    const token = header.slice("Bearer ".length).trim();
+    const key = await lookupApiKey(stores, token);
+    return Boolean(key);
   }
   const cookies = parseCookieHeader(request.headers.cookie);
   const sid = cookies[SESSION_COOKIE];

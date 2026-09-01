@@ -21,6 +21,10 @@
   {:else if name === "integrations"}
     <path d="M10 4.5h4v3.2a2.3 2.3 0 0 1 2.3 2.3V14h-3.2a2.3 2.3 0 0 1-2.3 2.3H7.5v-4.2A2.3 2.3 0 0 1 5.2 10H8.5V7.5A3 3 0 0 1 10 4.5Z" />
     <circle cx="17.5" cy="17.5" r="2.2" />
+  {:else if name === "developer"}
+    <path d="M8 8.5 4.5 12 8 15.5" />
+    <path d="M16 8.5 19.5 12 16 15.5" />
+    <path d="M13.2 6.5 10.8 17.5" />
   {:else if name === "diagnostics"}
     <path d="M4.5 16.5 9 11l3.2 3.2L19.5 7.5" />
     <path d="M14.5 7.5h5v5" />

@@ -3,48 +3,60 @@
 Produktives Monorepo für Gira HomeServer **4.13.x**. Der Connector spricht den QuadClient-WebSocket und die QuadClient-Projektdateien. IoT REST v2 ist optional.
 
 ```text
+                    Shared Gira Core
+                           │
+                           ▼
+                       ProductHost
+          ┌────────────────┼────────────────┐
+          │                │                │
+         API              MCP              UI
+          │
+          └──── SDK / RemoteBridgeSource
+
+Embedded integrations:
+Homebridge / HomeKit / HA / ioBroker
+          │
+          └──── EmbeddedBridgeSource
+```
+
+Distributionen:
+
+```text
                          Gira HomeServer
-                                │
-                                ▼
-                       Shared Gira Core
-                                │
-                                ▼
-                     Shared Product Host
-                  ┌─────────────┴─────────────┐
-                  │                           │
-             Management API              Web UI
-             Authentication              SvelteKit
-             WebSocket Events            Configuration
-             Persistence                 Diagnostics
-                  │
-        ┌─────────┼─────────────┐
-        │         │             │
-        ▼         ▼             ▼
-  Homebridge   Standalone    Future integrations
-                              ├─ Home Assistant
-                              └─ ioBroker
+                               │
+                               ▼
+                         Shared Core
+                               │
+              ┌────────────────┴────────────────┐
+              │                                 │
+         Product Layer                    Integration Layer
+              │                                 │
+      API / SDK / MCP / UI              HomeKit / Homebridge /
+                                        Home Assistant / ioBroker
 ```
 
 ## ProductHost
 
-`@gira-hs/product-host` ist der gemeinsame Produktbestandteil. Er enthält **keine** Homebridge-Logik.
+`@gira-hs/product-host` ist der gemeinsame Produktbestandteil. Er enthält **keine** Homebridge- oder Home-Assistant-Interna.
 
 ```text
 ProductHost
 ├─ Runtime
-├─ Auth
-├─ API
-├─ WS
+├─ Auth / Sessions
+├─ REST API / WebSocket
+├─ MCP HTTP
 ├─ Persistence
+├─ Integration Registry
 └─ Web UI
 ```
 
-Host-Modi: `standalone`, `homebridge`, vorbereitet für `home-assistant` und `iobroker`.
+`HostDistribution` und Integrationen sind getrennt:
 
-- **Homebridge** startet denselben Product Host (eingebettete Management-UI).
-- **Standalone** (`gira-hs-server`) startet denselben Product Host.
-- **ioBroker** kann denselben TypeScript-Host einbetten.
-- **Home Assistant** nutzt dieselbe API, dasselbe Auth-Modell, dasselbe Gerätemodell und dieselbe Web-UI.
+```ts
+type HostDistribution = "standalone" | "homebridge" | "home-assistant" | "iobroker";
+```
+
+Eingebettete Integrationen werden explizit registriert, nicht aus `mode === "homebridge"` abgeleitet.
 
 ## Schichten
 
@@ -58,14 +70,21 @@ Host-Modi: `standalone`, `homebridge`, vorbereitet für `home-assistant` und `io
 | `@gira-hs/plugin-adapters`  | Plugin-Inventar, keine DLLs                        |
 | `@gira-hs/discovery`        | Design-ID, Merge, Sichtbarkeit, Capabilities       |
 | `@gira-hs/runtime`          | Session, Scan-Generation, State, Writes, Reconnect |
-| `@gira-hs/product-host`     | Auth, API, WS, Stores, Web-UI                      |
-| `@gira-hs/integration-sdk`  | Integrationskontext                                |
+| `@gira-hs/product-host`     | Auth, API, WS, MCP HTTP, Stores, Web-UI            |
+| `@gira-hs/integration-sdk`  | `BridgeSource`, Adapter-Kontext                    |
+| `@gira-hs/sdk`              | öffentliche HTTP/WS-SDK                            |
+| `@gira-hs/mcp`              | MCP Tools/Resources über BridgeSource              |
+| `@gira-hs/homekit`          | Standalone HomeKit Bridge (hap-nodejs)             |
 | `@gira-hs/api-contract`     | `/api/v1` DTOs und WS-Events                       |
 | `homebridge-gira-hs`        | HomeKit Dynamic Platform + embedded host           |
-| `@gira-hs/server`           | Dünner Standalone-Launcher                         |
+| `@gira-hs/server`           | Standalone-Launcher inkl. HomeKit                  |
 | `@gira-hs/web`              | White-Mode UI                                      |
 
 Gira-Core enthält keine Homebridge-, SvelteKit- oder Host-Logik.
+
+## BridgeSource
+
+Interne Integrationen nutzen `EmbeddedBridgeSource` (kein HTTP). Externe Consumer nutzen `RemoteBridgeSource` (`/api/v1` + API-Key).
 
 ## Sichtbarkeit
 

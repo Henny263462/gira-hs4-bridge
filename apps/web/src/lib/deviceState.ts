@@ -30,7 +30,11 @@ export function capabilityValue(
   capability: DeviceCapability,
   state: Record<string, StateValue>,
 ): StateValue | undefined {
-  return capability.ko ? state[capability.ko] : undefined;
+  return (
+    state[capability.id] ??
+    state[capability.kind] ??
+    (capability.ko ? state[capability.ko] : undefined)
+  );
 }
 
 export function numericValue(value: StateValue | undefined, fallback = 0): number {
@@ -85,7 +89,7 @@ export function deviceSummary(device: Pick<DeviceWithState, "capabilities" | "st
     "contact",
   ];
   const parts = preferredKinds.flatMap((kind) => {
-    const capability = device.capabilities.find((item) => item.kind === kind && item.ko);
+    const capability = device.capabilities.find((item) => item.kind === kind);
     if (!capability) return [];
     const value = capabilityValue(capability, device.state);
     return value === undefined ? [] : [formatCapabilityValue(kind, value)];
@@ -95,9 +99,20 @@ export function deviceSummary(device: Pick<DeviceWithState, "capabilities" | "st
 
 export function patchState<T extends Pick<DeviceWithState, "capabilities" | "state">>(
   device: T,
-  ko: string,
+  key: string,
   value: StateValue,
 ): T {
-  if (!device.capabilities.some((capability) => capability.ko === ko)) return device;
-  return { ...device, state: { ...device.state, [ko]: value } };
+  const capability = device.capabilities.find(
+    (item) => item.id === key || item.kind === key || item.ko === key,
+  );
+  if (!capability) return device;
+  return {
+    ...device,
+    state: {
+      ...device.state,
+      [capability.id]: value,
+      [capability.kind]: value,
+      ...(capability.ko ? { [capability.ko]: value } : {}),
+    },
+  };
 }

@@ -7,9 +7,13 @@ import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { cors } from "hono/cors";
 import { z } from "zod";
 import {
+  API_KEY_PRESETS,
   API_PREFIX,
   API_VERSION,
+  MCP_HTTP_PATH,
+  OPENAPI_DOCUMENT,
   type AuthStatusResponse,
+  type HostDistribution,
   type IntegrationsResponse,
   type ProductHostMode,
   type WsEvent,
@@ -25,10 +29,32 @@ import {
 import { GiraRuntime } from "@gira-hs/runtime";
 import type { BridgeManager } from "./bridge.ts";
 import { hashPassword, randomToken, verifyPassword } from "./auth/passwords.ts";
+import type { AuthPrincipal } from "./auth/principal.ts";
+import { hasScope } from "./auth/scopes.ts";
+import {
+  capabilityState,
+  findCapabilityByKo,
+  toDeviceDto,
+  toDeviceStateDto,
+  toFloorDto,
+  toRoomDto,
+} from "./devices.ts";
+import { buildHostResponse, hostHeadline, IntegrationRegistry } from "./integrations/registry.ts";
 import { allowedOrigins, originAllowed } from "./origin.ts";
+import {
+  createApiKey,
+  lookupApiKey,
+  revokeApiKey,
+  toApiKeyMetadata,
+  touchApiKey,
+  updateApiKey,
+} from "./persistence/api-keys.ts";
+import { generateBridgeUsername, generateHomeKitPin } from "./persistence/migrate.ts";
 import type { FileStores, StoredConnection, StoredUser } from "./persistence/stores.ts";
 import { jsonSafe } from "./json.ts";
 import { resolveIndexHtml, resolveStaticFile } from "./static.ts";
+
+export type { AuthPrincipal } from "./auth/principal.ts";
 
 export const SESSION_COOKIE = "gira_hs_session";
 export const CSRF_COOKIE = "gira_hs_csrf";
@@ -82,10 +108,6 @@ const changePasswordSchema = z.object({
   newPassword: z.string().min(8).max(256),
 });
 
-export type AuthPrincipal =
-  | { kind: "session"; userId: string; username: string; role: "admin" }
-  | { kind: "service"; tokenId: string };
-
 export interface AppOptions {
   bridge: BridgeManager;
   stores: FileStores;
@@ -93,6 +115,12 @@ export interface AppOptions {
   bind: string;
   port: number;
   mode: ProductHostMode;
+  distribution?: HostDistribution;
+  version?: string;
+  registry?: IntegrationRegistry;
+  managementEnabled?: boolean;
+  restartIntegration?: (id: string) => Promise<void>;
+  publicBaseUrl?: string;
   devOrigin?: string;
   trustProxy?: boolean;
   setupGate: SetupGate;
@@ -225,10 +253,27 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     bind,
     port,
     mode,
+    version = "0.1.0",
+    managementEnabled = true,
+    restartIntegration,
+    publicBaseUrl,
     devOrigin,
     trustProxy = false,
     setupGate,
   } = options;
+  const distribution = options.distribution ?? mode;
+  const registry = options.registry ?? new IntegrationRegistry(distribution);
+
+  const hostPayload = () =>
+    buildHostResponse({
+      distribution,
+      version,
+      managementEnabled,
+      registry,
+    });
+
+  const deny = (c: Context, message = "Insufficient scope") =>
+    c.json({ error: { code: "AuthenticationError", message } }, 403);
 
   if (devOrigin) {
     app.use(
@@ -236,7 +281,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
       cors({
         origin: devOrigin,
         credentials: true,
-        allowHeaders: ["Content-Type", "X-CSRF-Token"],
+        allowHeaders: ["Content-Type", "X-CSRF-Token", "Authorization"],
         allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       }),
     );
@@ -311,7 +356,8 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     const body: AuthStatusResponse = {
       setupRequired: users.length === 0,
       authenticated: Boolean(principal && principal.kind === "session"),
-      hostMode: mode,
+      distribution,
+      hostMode: distribution,
       username: principal && principal.kind === "session" ? principal.username : undefined,
       role: principal && principal.kind === "session" ? principal.role : undefined,
     };
@@ -427,47 +473,52 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
       status: runtime?.status ?? "disconnected",
       apiVersion: API_VERSION,
       primaryConnectionId: bridge.primaryId,
-      hostMode: mode,
+      distribution,
+      hostMode: distribution,
     });
   });
 
+  app.get(`${API_PREFIX}/host`, (c) => {
+    if (!hasScope(c.get("principal"), "integrations:read")) {
+      return deny(c);
+    }
+    return c.json(hostPayload());
+  });
+
+  app.get(`${API_PREFIX}/openapi.json`, (c) => c.json(OPENAPI_DOCUMENT));
+
   app.get(`${API_PREFIX}/project`, (c) => c.json(jsonSafe(bridge.primary()?.project ?? null)));
 
-  app.get(`${API_PREFIX}/rooms`, (c) =>
-    c.json(
-      jsonSafe(
-        (bridge.primary()?.rooms ?? []).map((room) => ({
-          id: room.id,
-          name: room.name,
-          floorId: room.floorId,
-        })),
-      ),
-    ),
-  );
+  app.get(`${API_PREFIX}/rooms`, (c) => {
+    if (!hasScope(c.get("principal"), "rooms:read")) {
+      return deny(c);
+    }
+    return c.json(jsonSafe(toRoomDto(bridge.primary())));
+  });
+
+  app.get(`${API_PREFIX}/floors`, (c) => {
+    if (!hasScope(c.get("principal"), "rooms:read")) {
+      return deny(c);
+    }
+    return c.json(jsonSafe(toFloorDto(bridge.primary())));
+  });
 
   app.get(`${API_PREFIX}/devices`, (c) => {
+    if (!hasScope(c.get("principal"), "devices:read")) {
+      return deny(c);
+    }
     const runtime = bridge.primary();
     const devices = (runtime?.devices ?? []).map((device) => ({
-      id: device.id,
-      name: device.name,
-      templateId: device.templateId,
-      semanticType: device.semanticType,
-      capabilities: device.capabilities.map((capability) => ({
-        id: capability.id,
-        kind: capability.kind,
-        writable: capability.writable,
-        ko: capability.ko,
-      })),
-      roomIds:
-        runtime?.project?.placements
-          .filter((item) => item.deviceId === device.id)
-          .map((item) => item.roomId) ?? [],
-      state: runtime?.getState(device.id) ?? {},
+      ...toDeviceDto(runtime, device),
+      state: runtime ? capabilityState(runtime, device) : {},
     }));
     return c.json(jsonSafe(devices));
   });
 
   app.get(`${API_PREFIX}/devices/:id`, (c) => {
+    if (!hasScope(c.get("principal"), "devices:read")) {
+      return deny(c);
+    }
     const runtime = bridge.primary();
     const device = runtime?.devices.find((item) => item.id === c.req.param("id"));
     if (!device) {
@@ -475,18 +526,8 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     }
     return c.json(
       jsonSafe({
-        id: device.id,
-        name: device.name,
-        templateId: device.templateId,
-        semanticType: device.semanticType,
-        capabilities: device.capabilities.map((capability) => ({
-          id: capability.id,
-          kind: capability.kind,
-          writable: capability.writable,
-          ko: capability.ko,
-          slot: capability.slot,
-        })),
-        state: runtime?.getState(device.id) ?? {},
+        ...toDeviceDto(runtime, device),
+        state: runtime ? capabilityState(runtime, device) : {},
         placements: (runtime?.project?.placements ?? [])
           .filter((item) => item.deviceId === device.id)
           .map((item) => ({
@@ -498,11 +539,29 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     );
   });
 
-  app.get(`${API_PREFIX}/datapoints`, (c) =>
-    c.json(jsonSafe(bridge.primary()?.project?.datapoints ?? [])),
-  );
+  app.get(`${API_PREFIX}/devices/:id/state`, (c) => {
+    if (!hasScope(c.get("principal"), "devices:read")) {
+      return deny(c);
+    }
+    const runtime = bridge.primary();
+    const device = runtime?.devices.find((item) => item.id === c.req.param("id"));
+    if (!runtime || !device) {
+      return c.json({ error: { code: "DiscoveryError", message: "Device not found" } }, 404);
+    }
+    return c.json(toDeviceStateDto(runtime, device));
+  });
+
+  app.get(`${API_PREFIX}/datapoints`, (c) => {
+    if (!hasScope(c.get("principal"), "diagnostics:read")) {
+      return deny(c);
+    }
+    return c.json(jsonSafe(bridge.primary()?.project?.datapoints ?? []));
+  });
 
   app.post(`${API_PREFIX}/discovery/rescan`, async (c) => {
+    if (!hasScope(c.get("principal"), "devices:write")) {
+      return deny(c);
+    }
     const runtime = bridge.primary();
     if (!runtime) {
       return c.json(
@@ -520,6 +579,9 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   });
 
   app.put(`${API_PREFIX}/devices/:id/capabilities/:capability`, async (c) => {
+    if (!hasScope(c.get("principal"), "devices:write")) {
+      return deny(c);
+    }
     const runtime = bridge.primary();
     if (!runtime) {
       return c.json(
@@ -539,18 +601,270 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     }
   });
 
-  app.get(`${API_PREFIX}/diagnostics`, (c) =>
-    c.json(bridge.primary()?.diagnostics() ?? { status: "disconnected" }),
+  app.get(`${API_PREFIX}/diagnostics`, (c) => {
+    if (!hasScope(c.get("principal"), "diagnostics:read")) {
+      return deny(c);
+    }
+    return c.json(bridge.primary()?.diagnostics() ?? { status: "disconnected" });
+  });
+
+  app.get(`${API_PREFIX}/integrations`, (c) => {
+    if (!hasScope(c.get("principal"), "integrations:read")) {
+      return deny(c);
+    }
+    const body: IntegrationsResponse = {
+      distribution,
+      hostMode: distribution,
+      embeddedServer: managementEnabled,
+      items: registry.list().map((item) => ({
+        ...item,
+        detail: item.detail || hostHeadline(distribution),
+      })),
+    };
+    return c.json(body);
+  });
+
+  app.get(`${API_PREFIX}/api-keys`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    const file = await stores.apiKeys.load();
+    return c.json({ items: file.keys.map(toApiKeyMetadata) });
+  });
+
+  app.post(`${API_PREFIX}/api-keys`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    const parsed = z
+      .object({
+        name: z.string().min(1).max(64),
+        scopes: z
+          .array(
+            z.enum([
+              "devices:read",
+              "devices:write",
+              "rooms:read",
+              "diagnostics:read",
+              "integrations:read",
+              "admin",
+              "mcp",
+              "mcp:read",
+              "mcp:write",
+            ]),
+          )
+          .min(1),
+        preset: z.enum(["read-only", "automation", "full-access", "mcp", "custom"]).optional(),
+      })
+      .safeParse(await c.req.json());
+    if (!parsed.success) {
+      return c.json(
+        { error: { code: "WriteRejectedError", message: "Invalid API key body" } },
+        400,
+      );
+    }
+    const scopes =
+      parsed.data.preset && parsed.data.preset !== "custom"
+        ? [...API_KEY_PRESETS[parsed.data.preset].scopes]
+        : parsed.data.scopes;
+    const created = await createApiKey(stores, { name: parsed.data.name, scopes });
+    return c.json({ token: created.token, ...toApiKeyMetadata(created.metadata) }, 201);
+  });
+
+  app.patch(`${API_PREFIX}/api-keys/:id`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    const parsed = z
+      .object({
+        name: z.string().min(1).max(64).optional(),
+        scopes: z
+          .array(
+            z.enum([
+              "devices:read",
+              "devices:write",
+              "rooms:read",
+              "diagnostics:read",
+              "integrations:read",
+              "admin",
+              "mcp",
+              "mcp:read",
+              "mcp:write",
+            ]),
+          )
+          .optional(),
+      })
+      .safeParse(await c.req.json());
+    if (!parsed.success) {
+      return c.json(
+        { error: { code: "WriteRejectedError", message: "Invalid API key body" } },
+        400,
+      );
+    }
+    const updated = await updateApiKey(stores, c.req.param("id"), parsed.data);
+    if (!updated) {
+      return c.json({ error: { code: "WriteRejectedError", message: "API key not found" } }, 404);
+    }
+    return c.json(toApiKeyMetadata(updated));
+  });
+
+  app.delete(`${API_PREFIX}/api-keys/:id`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    const removed = await revokeApiKey(stores, c.req.param("id"));
+    if (!removed) {
+      return c.json({ error: { code: "WriteRejectedError", message: "API key not found" } }, 404);
+    }
+    return c.json({ ok: true });
+  });
+
+  app.get(`${API_PREFIX}/mcp`, (c) => {
+    if (
+      !hasScope(c.get("principal"), "integrations:read") &&
+      !hasScope(c.get("principal"), "mcp:read")
+    ) {
+      return deny(c);
+    }
+    const origin = publicBaseUrl ?? `http://${bind === "0.0.0.0" ? "127.0.0.1" : bind}:${port}`;
+    return c.json({
+      enabled: managementEnabled,
+      httpPath: MCP_HTTP_PATH,
+      httpUrl: `${origin}${MCP_HTTP_PATH}`,
+      tools: [
+        "list_rooms",
+        "list_devices",
+        "get_device",
+        "get_device_state",
+        "set_device_capability",
+        "rescan_devices",
+        "get_diagnostics",
+        "list_integrations",
+      ],
+      resources: ["gira://rooms", "gira://devices", "gira://devices/{id}", "gira://diagnostics"],
+      authentication: "api-key",
+      stdio: {
+        command: "gira-hs-mcp",
+        packageName: "@gira-hs/mcp",
+      },
+    });
+  });
+
+  app.get(`${API_PREFIX}/sdk`, (c) =>
+    c.json({
+      packageName: "@gira-hs/sdk",
+      install: "pnpm add @gira-hs/sdk",
+      example: `import { createGiraClient } from "@gira-hs/sdk";
+
+const gira = createGiraClient({
+  baseUrl: "http://127.0.0.1:${port}",
+  apiKey: process.env.GIRA_API_KEY
+});
+
+const devices = await gira.devices.list();
+await gira.devices.setCapability(devices[0].id, "brightness", 50);`,
+      documentationUrl: "/docs/sdk.md",
+    }),
   );
 
-  app.get(`${API_PREFIX}/integrations`, (c) => c.json(integrationsFor(mode)));
+  app.get(`${API_PREFIX}/integrations/homekit`, async (c) => {
+    if (!hasScope(c.get("principal"), "integrations:read")) {
+      return deny(c);
+    }
+    const available = distribution === "standalone";
+    const config = await stores.config.load();
+    const secrets = await stores.secrets.load();
+    const homekit = config.homekit;
+    const registered = registry.get("homekit");
+    return c.json({
+      available,
+      enabled: Boolean(available && homekit?.enabled !== false && registered),
+      bridgeName: homekit?.bridgeName ?? "Gira HomeServer",
+      port: homekit?.port ?? 51826,
+      advertiser: homekit?.advertiser ?? "ciao",
+      accessoryCount: registered?.status === "active" ? (bridge.primary()?.devices.length ?? 0) : 0,
+      status: registered?.status === "active" && homekit?.enabled !== false ? "active" : "inactive",
+      pinConfigured: Boolean(secrets.homekit?.pin),
+      pin: c.get("principal")?.kind === "session" ? secrets.homekit?.pin : undefined,
+      setupUri: c.get("principal")?.kind === "session" ? secrets.homekit?.setupUri : undefined,
+    });
+  });
+
+  app.put(`${API_PREFIX}/integrations/homekit`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    if (distribution !== "standalone") {
+      return c.json(
+        {
+          error: {
+            code: "WriteRejectedError",
+            message: "HomeKit is only configured in the standalone distribution",
+          },
+        },
+        409,
+      );
+    }
+    const parsed = z
+      .object({
+        enabled: z.boolean().optional(),
+        bridgeName: z.string().min(1).max(64).optional(),
+        pin: z
+          .string()
+          .regex(/^\d{3}-\d{2}-\d{3}$/)
+          .optional(),
+        port: z.number().int().min(1).max(65535).optional(),
+        advertiser: z.enum(["ciao", "bonjour", "avahi"]).optional(),
+      })
+      .safeParse(await c.req.json());
+    if (!parsed.success) {
+      return c.json(
+        { error: { code: "WriteRejectedError", message: "Invalid HomeKit body" } },
+        400,
+      );
+    }
+    const config = await stores.config.load();
+    const secrets = await stores.secrets.load();
+    const current = config.homekit ?? {
+      enabled: true,
+      bridgeName: "Gira HomeServer",
+      port: 51826,
+      advertiser: "ciao" as const,
+      username: generateBridgeUsername(),
+    };
+    await stores.config.save({
+      ...config,
+      homekit: {
+        ...current,
+        enabled: parsed.data.enabled ?? current.enabled,
+        bridgeName: parsed.data.bridgeName ?? current.bridgeName,
+        port: parsed.data.port ?? current.port,
+        advertiser: parsed.data.advertiser ?? current.advertiser,
+      },
+    });
+    if (parsed.data.pin) {
+      secrets.homekit = { pin: parsed.data.pin, setupUri: secrets.homekit?.setupUri };
+      await stores.secrets.save(secrets);
+    } else if (!secrets.homekit?.pin) {
+      secrets.homekit = { pin: generateHomeKitPin() };
+      await stores.secrets.save(secrets);
+    }
+    await restartIntegration?.("homekit");
+    return c.json({ ok: true });
+  });
 
   app.get(`${API_PREFIX}/connections`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
     const config = await stores.config.load();
     return c.json(config.connections);
   });
 
   app.post(`${API_PREFIX}/connections/tls-probe`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
     const parsed = z
       .object({ host: z.string().min(1), port: z.number().int().min(1).default(443) })
       .safeParse(await c.req.json());
@@ -566,6 +880,9 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   });
 
   app.post(`${API_PREFIX}/connections/test`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
     const parsed = connectionSchema.safeParse(await c.req.json());
     if (!parsed.success) {
       return c.json({ error: { code: "WriteRejectedError", message: "Invalid connection" } }, 400);
@@ -605,6 +922,9 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   });
 
   app.put(`${API_PREFIX}/connections`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
     const parsed = connectionSchema.safeParse(await c.req.json());
     if (!parsed.success) {
       return c.json({ error: { code: "WriteRejectedError", message: "Invalid connection" } }, 400);
@@ -657,6 +977,9 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   });
 
   app.delete(`${API_PREFIX}/connections/:id`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
     const id = c.req.param("id");
     const config = await stores.config.load();
     const existing = config.connections.find((item) => item.id === id);
@@ -719,10 +1042,15 @@ async function authenticate(c: Context, stores: FileStores): Promise<AuthPrincip
   const bearer = c.req.header("authorization");
   if (bearer?.startsWith("Bearer ")) {
     const token = bearer.slice("Bearer ".length).trim();
+    const hashed = await lookupApiKey(stores, token);
+    if (hashed) {
+      void touchApiKey(stores, hashed.id);
+      return { kind: "service", tokenId: hashed.id, scopes: hashed.scopes };
+    }
     const secrets = await stores.secrets.load();
     const tokenId = Object.entries(secrets.serviceTokens).find(([, value]) => value === token)?.[0];
     if (tokenId) {
-      return { kind: "service", tokenId };
+      return { kind: "service", tokenId, scopes: ["admin"] };
     }
   }
   const sid = getCookie(c, SESSION_COOKIE);
@@ -762,81 +1090,63 @@ async function issueSession(
   });
 }
 
-function integrationsFor(mode: ProductHostMode): IntegrationsResponse {
-  const homebridgeActive = mode === "homebridge";
-  const standaloneActive = mode === "standalone";
-  return {
-    hostMode: mode,
-    embeddedServer: true,
-    items: [
-      {
-        id: "homebridge",
-        name: "Homebridge",
-        status: homebridgeActive ? "active" : "available",
-        detail: homebridgeActive
-          ? "Active. Embedded management server is running inside the plugin."
-          : "Install homebridge-gira-hs. The plugin embeds this same management UI.",
-      },
-      {
-        id: "standalone",
-        name: "Standalone",
-        status: standaloneActive ? "active" : "available",
-        detail: standaloneActive
-          ? "Active. gira-hs-server is the product host without another platform."
-          : "gira-hs-server uses the same product host as Homebridge.",
-      },
-      {
-        id: "home-assistant",
-        name: "Home Assistant",
-        status: "coming_soon",
-        detail: "Same API contract, auth model, device model, and web UI. Coming soon.",
-      },
-      {
-        id: "iobroker",
-        name: "ioBroker",
-        status: "coming_soon",
-        detail: "Will embed GiraProductHost directly. Coming soon.",
-      },
-    ],
-  };
-}
-
 export function toWsEvent(
   id: string,
   event: { type: string } & Record<string, unknown>,
-): WsEvent | undefined {
+  runtime?: GiraRuntime,
+): WsEvent[] {
   if (event.type === "status") {
-    return {
-      type: "connection",
-      payload: { status: event.status as never, connectionId: id },
-    };
+    return [
+      {
+        type: "connection",
+        payload: { status: event.status as never, connectionId: id },
+      },
+    ];
   }
   if (event.type === "state") {
-    return {
-      type: "state",
-      payload: {
-        ko: String(event.ko),
-        value: event.value as string | number,
-        source: event.source === "live" ? "live" : "scan",
-        generation: typeof event.generation === "number" ? event.generation : undefined,
+    const events: WsEvent[] = [
+      {
+        type: "state",
+        payload: {
+          ko: String(event.ko),
+          value: event.value as string | number,
+          source: event.source === "live" ? "live" : "scan",
+          generation: typeof event.generation === "number" ? event.generation : undefined,
+        },
       },
-    };
+    ];
+    const matched = findCapabilityByKo(runtime, String(event.ko));
+    if (matched) {
+      events.push({
+        type: "capability",
+        payload: {
+          deviceId: matched.device.id,
+          capability: matched.capability.id,
+          kind: matched.capability.kind,
+          value: event.value as string | number,
+          source: event.source === "live" ? "live" : "scan",
+        },
+      });
+    }
+    return events;
   }
   if (event.type === "project") {
     const project = event.project as { projectId?: string } | undefined;
-    return { type: "project", payload: { projectId: project?.projectId ?? "" } };
+    return [{ type: "project", payload: { projectId: project?.projectId ?? "" } }];
   }
   if (event.type === "ready") {
-    return { type: "discovery", payload: { phase: "ready" } };
+    return [{ type: "discovery", payload: { phase: "ready" } }];
   }
   if (event.type === "error") {
-    return {
-      type: "discovery",
-      payload: {
-        phase: "error",
-        message: typeof event.message === "string" ? event.message : "",
+    return [
+      {
+        type: "discovery",
+        payload: {
+          phase: "error",
+          message: typeof event.message === "string" ? event.message : "",
+        },
       },
-    };
+    ];
   }
-  return undefined;
+  return [];
 }

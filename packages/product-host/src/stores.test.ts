@@ -9,6 +9,7 @@ describe("secret and session redaction stores", () => {
     const dir = await mkdtemp(join(tmpdir(), "gira-store-"));
     const stores = new FileStores(dir);
     await stores.config.save({
+      schemaVersion: 2,
       connections: [
         {
           id: "lab",
@@ -26,6 +27,7 @@ describe("secret and session redaction stores", () => {
       passwords: { lab: "secret-password" },
       restTokens: { lab: "rest-token-value" },
       serviceTokens: {},
+      apiKeyHashes: {},
     });
     const config = JSON.stringify(await stores.config.load());
     expect(config).not.toContain("secret-password");

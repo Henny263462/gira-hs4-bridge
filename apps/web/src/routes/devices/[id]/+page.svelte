@@ -50,7 +50,7 @@
         method: "PUT",
         body: JSON.stringify({ value }),
       });
-      if (capability.ko) device = patchState(device, capability.ko, Number(value));
+      if (capability.ko) device = patchState(device, capability.id, Number(value));
     } catch (err) {
       error = err instanceof Error ? err.message : "Write failed";
     } finally {
@@ -72,6 +72,9 @@
     void load();
     return connectEvents((event) => {
       if (event.type === "connection") status = event.payload.status;
+      if (event.type === "capability" && device && event.payload.deviceId === device.id) {
+        device = patchState(device, event.payload.capability, event.payload.value);
+      }
       if (event.type === "state" && device) {
         device = patchState(device, event.payload.ko, event.payload.value);
       }

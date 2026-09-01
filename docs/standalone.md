@@ -1,17 +1,22 @@
 # Standalone
 
-Standalone ist first-class, kein Debug-Tool.
-
-```bash
-gira-hs-server
-```
-
-Use Cases: kein Homebridge, kein Home Assistant, kein ioBroker — nur Gira Bridge plus Web-UI/API.
-
-`apps/server` ist ein dünner Launcher:
+Standalone ist first-class. Kein Homebridge, kein Home Assistant, kein ioBroker nötig.
 
 ```text
-apps/server → GiraProductHost.start()
+gira-hs-server
+├─ Gira Runtime
+├─ ProductHost
+├─ Web UI / Auth
+├─ REST + WebSocket API
+├─ MCP HTTP
+├─ API Keys
+└─ HomeKit Bridge
 ```
 
-Derselbe Management-Stack wie im Homebridge-Plugin: Auth, API, WebSocket, Persistence, Web-UI.
+```bash
+vp run --filter ./apps/server start
+```
+
+Daten: `GIRA_HS_DATA_DIR`. Bind default `127.0.0.1:8787`.
+
+HomeKit kann in der UI unter Integrations konfiguriert werden (Name, PIN, Port, Advertiser). `GIRA_HS_HOMEKIT=0` unterdrückt das Publishen.

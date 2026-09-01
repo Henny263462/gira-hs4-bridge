@@ -1,23 +1,34 @@
 # Integrationen
 
-Jede Distribution bietet dieselben Produktbestandteile:
+ProductHost führt eine Registry. Eingebettete Integrationen werden beim Start explizit übergeben.
 
-```text
-Gira Core
-Management API
-Authentication
-Web UI
-Integration Adapter
+## Homebridge embedded
+
+```json
+{
+  "distribution": "homebridge",
+  "integrations": [{ "id": "homebridge", "connection": "embedded", "status": "active" }]
+}
 ```
 
-| Integration          | Status        | Host                             |
-| -------------------- | ------------- | -------------------------------- |
-| Homebridge / HomeKit | **Available** | embedded ProductHost             |
-| Standalone Server    | **Available** | embedded ProductHost             |
-| Web UI               | **Available** | in ProductHost                   |
-| Home Assistant       | Coming Soon   | gleiche API / Auth / Geräte / UI |
-| ioBroker             | Coming Soon   | wird ProductHost einbetten       |
+Homebridge ist die HomeKit-Bridge. ProductHost startet kein zusätzliches HomeKit.
 
-TypeScript-Hosts (ioBroker) können `GiraProductHost` direkt starten. Andere Laufzeiten (Home Assistant / Python) sprechen denselben `/api/v1`-Vertrag.
+## Standalone
 
-Siehe [homebridge.md](homebridge.md), [standalone.md](standalone.md), [integrations/home-assistant.md](integrations/home-assistant.md) und [integrations/iobroker.md](integrations/iobroker.md).
+```json
+{
+  "distribution": "standalone",
+  "integrations": [{ "id": "homekit", "connection": "embedded", "status": "active" }]
+}
+```
+
+Homebridge kann denselben Host später per API-Key (`connectionMode=external`) nutzen.
+
+## Home Assistant / ioBroker
+
+Noch keine vollständigen Integrationen. Geplante Modi:
+
+- **embedded**: ProductHost im Adapter-Prozess
+- **external**: `RemoteBridgeSource` gegen `/api/v1` mit API-Key
+
+Siehe [integrations/home-assistant.md](integrations/home-assistant.md) und [integrations/iobroker.md](integrations/iobroker.md).

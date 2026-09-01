@@ -34,10 +34,15 @@
       .finally(() => (loaded = true));
 
     return connectEvents((event) => {
-      if (event.type === "state") {
+      if (event.type === "capability") {
         devices = devices.map((device) =>
-          patchState(device, event.payload.ko, event.payload.value),
+          device.id === event.payload.deviceId
+            ? patchState(device, event.payload.capability, event.payload.value)
+            : device,
         );
+      }
+      if (event.type === "state") {
+        devices = devices.map((device) => patchState(device, event.payload.ko, event.payload.value));
       }
     });
   });

@@ -21,4 +21,7 @@ Daten liegen im Repo unter `data/` (auch bei `vp run -r --parallel dev`).
 
 Tests verwenden synthetische Fixtures und den Fake-HomeServer. Kein privater HomeServer.
 
+Neue Packages: `@gira-hs/sdk`, `@gira-hs/mcp`, `@gira-hs/homekit`.
+
 Kanonische Research-Dokumente: `docs/research/`.
+Produkt-Doku: `docs/architecture.md`, `docs/distributions.md`, `docs/api.md`, `docs/sdk.md`, `docs/mcp.md`, `docs/api-keys.md`.

@@ -12,6 +12,7 @@
     { href: "/rooms", label: "Rooms", icon: "rooms" },
     { href: "/devices", label: "Devices", icon: "devices" },
     { href: "/integrations", label: "Integrations", icon: "integrations" },
+    { href: "/developer", label: "Developer", icon: "developer" },
     { href: "/diagnostics", label: "Diagnostics", icon: "diagnostics" },
     { href: "/settings", label: "Settings", icon: "settings" },
     { href: "/account", label: "Account", icon: "account" },

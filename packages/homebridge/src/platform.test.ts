@@ -201,4 +201,21 @@ describe("homebridge platform harness", () => {
     harness.shutdown();
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
+
+  it("external connectionMode uses RemoteBridgeSource and skips ProductHost", async () => {
+    const harness = createHomebridgeHarness();
+    const platform = new GiraHomeServerPlatform(
+      harness.log,
+      {
+        platform: "GiraHomeServer",
+        connectionMode: "external",
+        external: { url: "http://127.0.0.1:1", apiKey: "gira_test_key" },
+      },
+      harness.api,
+    );
+    harness.launch();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(platform.productHost).toBeUndefined();
+    harness.shutdown();
+  });
 });

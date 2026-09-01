@@ -1,7 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ConnectionConfig, TlsConfig } from "@gira-hs/model";
+import type { ApiKeyScope, HomeKitAdvertiser } from "@gira-hs/api-contract";
 import { writeAtomicFile } from "./atomic.ts";
+
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export interface StoredConnection {
   id: string;
@@ -15,17 +18,39 @@ export interface StoredConnection {
   designId?: string;
 }
 
+export interface HomeKitPublicConfig {
+  enabled: boolean;
+  bridgeName: string;
+  port: number;
+  advertiser: HomeKitAdvertiser["id"];
+  username: string;
+}
+
+export interface McpPublicConfig {
+  enabled: boolean;
+}
+
 export interface PublicConfig {
+  schemaVersion: number;
   connections: StoredConnection[];
   primaryId?: string;
   bind: string;
   port: number;
+  homekit?: HomeKitPublicConfig;
+  mcp?: McpPublicConfig;
+}
+
+export interface HomeKitSecrets {
+  pin: string;
+  setupUri?: string;
 }
 
 export interface SecretMap {
   passwords: Record<string, string>;
   restTokens: Record<string, string>;
   serviceTokens: Record<string, string>;
+  apiKeyHashes: Record<string, string>;
+  homekit?: HomeKitSecrets;
 }
 
 export interface StoredUser {
@@ -52,6 +77,19 @@ export interface SessionFile {
   sessions: StoredSession[];
 }
 
+export interface StoredApiKey {
+  id: string;
+  name: string;
+  scopes: ApiKeyScope[];
+  createdAt: string;
+  lastUsedAt?: string;
+  prefix: string;
+}
+
+export interface ApiKeyFile {
+  keys: StoredApiKey[];
+}
+
 async function readJson<T>(path: string, fallback: T): Promise<T> {
   try {
     const raw = await readFile(path, "utf8");
@@ -69,7 +107,16 @@ export class ConfigStore {
   }
 
   async load(): Promise<PublicConfig> {
-    return readJson(this.path(), { connections: [], bind: "127.0.0.1", port: 8787 });
+    const raw = await readJson<Partial<PublicConfig>>(this.path(), {});
+    return {
+      schemaVersion: raw.schemaVersion ?? 1,
+      connections: raw.connections ?? [],
+      primaryId: raw.primaryId,
+      bind: raw.bind ?? "127.0.0.1",
+      port: raw.port ?? 8787,
+      homekit: raw.homekit,
+      mcp: raw.mcp,
+    };
   }
 
   async save(config: PublicConfig): Promise<void> {
@@ -90,6 +137,8 @@ export class SecretStore {
       passwords: raw.passwords ?? {},
       restTokens: raw.restTokens ?? {},
       serviceTokens: raw.serviceTokens ?? {},
+      apiKeyHashes: raw.apiKeyHashes ?? {},
+      homekit: raw.homekit,
     };
   }
 
@@ -174,17 +223,36 @@ export class SessionStore {
   }
 }
 
+export class ApiKeyStore {
+  constructor(private readonly dataDir: string) {}
+
+  path(): string {
+    return join(this.dataDir, "api-keys.json");
+  }
+
+  async load(): Promise<ApiKeyFile> {
+    const raw = await readJson<Partial<ApiKeyFile>>(this.path(), { keys: [] });
+    return { keys: raw.keys ?? [] };
+  }
+
+  async save(file: ApiKeyFile): Promise<void> {
+    await writeAtomicFile(this.path(), `${JSON.stringify(file, null, 2)}\n`, 0o600);
+  }
+}
+
 export class FileStores {
   readonly config: ConfigStore;
   readonly secrets: SecretStore;
   readonly auth: AuthStore;
   readonly sessions: SessionStore;
+  readonly apiKeys: ApiKeyStore;
 
   constructor(dataDir: string) {
     this.config = new ConfigStore(dataDir);
     this.secrets = new SecretStore(dataDir);
     this.auth = new AuthStore(dataDir);
     this.sessions = new SessionStore(dataDir);
+    this.apiKeys = new ApiKeyStore(dataDir);
   }
 
   async toRuntimeConfig(connection: StoredConnection): Promise<ConnectionConfig> {

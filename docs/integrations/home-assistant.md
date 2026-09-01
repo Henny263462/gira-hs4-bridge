@@ -1,13 +1,9 @@
 # Home Assistant — Coming Soon
 
-Es gibt **keine** produktive Home-Assistant-Integration in diesem Repository.
+Keine produktive Integration in diesem Repository. Architektur ist vorbereitet:
 
-Geplanter Pfad:
+- **embedded**: späterer Adapter startet `GiraProductHost` mit `distribution: "home-assistant"`
+- **external**: `RemoteBridgeSource` gegen Standalone `/api/v1` mit API-Key
+- dieselbe Web-UI, Auth, Diagnostics und das normalisierte Gerätemodell
 
-1. Custom Integration, die denselben Product-Host-Vertrag spricht (`/api/v1`, Sessions oder später Service-Tokens).
-2. Dieselbe Device-API und Web-UI; kein zweites Gira-Core.
-3. Geräte nur mappen, wenn Capabilities existieren (wie Homebridge).
-4. TLS-Pinning statt `verify_ssl: false`.
-5. Keine Gira Plugin-DLLs, keine Secrets in HA-Traces.
-
-Bis dahin: Homebridge (eingebetteter Product Host) oder `gira-hs-server`.
+Bis dahin: Standalone oder Homebridge.

@@ -32,6 +32,7 @@
     "check": "vp check"
   },
   "devDependencies": {
+    "@gira-hs/integration-sdk": "workspace:*",
     "@gira-hs/model": "workspace:*",
     "@gira-hs/product-host": "workspace:*",
     "@gira-hs/protocol": "workspace:*",
@@ -51,6 +52,7 @@
   },
   "inlinedDependencies": {
     "@hono/node-server": "1.19.17",
+    "@modelcontextprotocol/sdk": "1.30.0",
     "@noble/hashes": "1.8.0",
     "@peculiar/asn1-cms": "2.9.4",
     "@peculiar/asn1-csr": "2.9.4",
@@ -64,8 +66,14 @@
     "@peculiar/asn1-x509-attr": "2.9.4",
     "@peculiar/utils": "2.0.3",
     "@peculiar/x509": "1.14.3",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
     "asn1js": "3.0.10",
+    "content-type": "1.0.5",
+    "fast-deep-equal": "3.1.3",
+    "fast-uri": "3.1.6",
     "hono": "4.13.5",
+    "json-schema-traverse": "1.0.0",
     "pvtsutils": "1.3.6",
     "pvutils": "1.2.0",
     "reflect-metadata": "0.2.2",
@@ -76,6 +84,7 @@
     ],
     "tsyringe": "4.10.0",
     "ws": "8.21.3",
-    "zod": "4.5.4"
+    "zod": "4.5.4",
+    "zod-to-json-schema": "3.25.2"
   }
 }

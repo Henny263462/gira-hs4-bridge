@@ -24,6 +24,8 @@
     "start": "node dist/index.mjs"
   },
   "dependencies": {
+    "@gira-hs/homekit": "workspace:*",
+    "@gira-hs/integration-sdk": "workspace:*",
     "@gira-hs/model": "workspace:*",
     "@gira-hs/product-host": "workspace:*"
   },

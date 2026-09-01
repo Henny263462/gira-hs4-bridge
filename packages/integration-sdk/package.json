@@ -18,8 +18,10 @@
     "check": "vp check"
   },
   "dependencies": {
+    "@gira-hs/api-contract": "workspace:*",
     "@gira-hs/model": "workspace:*",
-    "@gira-hs/runtime": "workspace:*"
+    "@gira-hs/runtime": "workspace:*",
+    "@gira-hs/sdk": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",

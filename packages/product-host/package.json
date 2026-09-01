@@ -20,6 +20,8 @@
   },
   "dependencies": {
     "@gira-hs/api-contract": "workspace:*",
+    "@gira-hs/integration-sdk": "workspace:*",
+    "@gira-hs/mcp": "workspace:*",
     "@gira-hs/model": "workspace:*",
     "@gira-hs/protocol": "workspace:*",
     "@gira-hs/runtime": "workspace:*",
@@ -30,6 +32,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@gira-hs/sdk": "workspace:*",
     "@types/node": "catalog:",
     "@types/ws": "catalog:",
     "typescript": "catalog:",

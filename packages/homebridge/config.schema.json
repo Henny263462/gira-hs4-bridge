@@ -22,6 +22,23 @@
         "type": "string",
         "description": "Required only if the HomeServer has several design_* folders and config.xml does not name one."
       },
+      "connectionMode": {
+        "title": "Connection mode",
+        "type": "string",
+        "default": "embedded",
+        "oneOf": [
+          { "title": "Embedded ProductHost", "enum": ["embedded"] },
+          { "title": "External Gira Bridge", "enum": ["external"] }
+        ]
+      },
+      "external": {
+        "title": "External ProductHost",
+        "type": "object",
+        "properties": {
+          "url": { "title": "Base URL", "type": "string" },
+          "apiKey": { "title": "API key", "type": "string" }
+        }
+      },
       "management": {
         "title": "Embedded management UI",
         "type": "object",

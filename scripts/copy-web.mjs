@@ -12,7 +12,11 @@ try {
   process.exit(0);
 }
 
-const targets = [join(root, "packages/homebridge/web"), join(root, "packages/product-host/web")];
+const targets = [
+  join(root, "packages/homebridge/web"),
+  join(root, "packages/iobroker/web"),
+  join(root, "packages/product-host/web"),
+];
 for (const target of targets) {
   await mkdir(target, { recursive: true });
   await cp(source, target, { recursive: true });

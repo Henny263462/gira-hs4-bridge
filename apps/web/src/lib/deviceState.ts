@@ -116,3 +116,130 @@ export function patchState<T extends Pick<DeviceWithState, "capabilities" | "sta
     },
   };
 }
+
+export type Category = "lights" | "shading" | "climate" | "sensors" | "scenes" | "other";
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  lights: "Lights",
+  shading: "Shading",
+  climate: "Climate",
+  sensors: "Sensors",
+  scenes: "Scenes",
+  other: "Other",
+};
+
+export const CATEGORY_ORDER: Category[] = [
+  "lights",
+  "shading",
+  "climate",
+  "sensors",
+  "scenes",
+  "other",
+];
+
+export function categoryOf(device: Pick<DeviceWithState, "semanticType">): Category {
+  switch (device.semanticType) {
+    case "light":
+    case "dimmer":
+    case "switch":
+      return "lights";
+    case "blind":
+    case "cover":
+      return "shading";
+    case "thermostat":
+    case "setpoint":
+      return "climate";
+    case "contact":
+    case "window":
+    case "sensor":
+    case "binary":
+    case "status":
+    case "numeric":
+      return "sensors";
+    case "scene":
+    case "button":
+      return "scenes";
+    default:
+      return "other";
+  }
+}
+
+export function capabilityOf(
+  device: Pick<DeviceWithState, "capabilities">,
+  ...kinds: string[]
+): DeviceCapability | undefined {
+  for (const kind of kinds) {
+    const found = device.capabilities.find((item) => item.kind === kind);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+export function valueOf(
+  device: Pick<DeviceWithState, "capabilities" | "state">,
+  ...kinds: string[]
+): StateValue | undefined {
+  const capability = capabilityOf(device, ...kinds);
+  return capability ? capabilityValue(capability, device.state) : undefined;
+}
+
+/** A light/switch that is on, a blind that is down, or a window that is open. */
+export function isOn(
+  device: Pick<DeviceWithState, "capabilities" | "state" | "semanticType">,
+): boolean {
+  const category = categoryOf(device);
+  if (category === "lights") {
+    const on = valueOf(device, "on", "binary");
+    if (on !== undefined) return isActive(on);
+    return numericValue(valueOf(device, "brightness")) > 0;
+  }
+  if (category === "shading") return isActive(valueOf(device, "position"));
+  if (category === "sensors") return isActive(valueOf(device, "contact", "binary"));
+  return false;
+}
+
+export function temperatureOf(
+  device: Pick<DeviceWithState, "capabilities" | "state">,
+): number | undefined {
+  const value = valueOf(device, "current_temperature", "temperature");
+  if (value === undefined) return undefined;
+  const parsed = numericValue(value, Number.NaN);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+export const formatTemp = (value: number | undefined, digits = 1): string =>
+  value === undefined
+    ? "—"
+    : `${value.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}°`;
+
+/** Short human state for a tile or table row. */
+export function stateText(
+  device: Pick<DeviceWithState, "capabilities" | "state" | "semanticType">,
+): string {
+  const category = categoryOf(device);
+  if (category === "lights") {
+    if (!isOn(device)) return "Off";
+    const brightness = valueOf(device, "brightness");
+    const level = Math.round(numericValue(brightness));
+    return brightness !== undefined && level > 0 ? `${level} %` : "On";
+  }
+  if (category === "shading") {
+    const position = valueOf(device, "position");
+    if (position === undefined) return "—";
+    return isActive(position) ? "Down" : "Up";
+  }
+  if (category === "climate") {
+    const current = temperatureOf(device);
+    const target = valueOf(device, "target_temperature");
+    if (current !== undefined) return formatTemp(current);
+    return target !== undefined ? `Set ${formatTemp(numericValue(target))}` : "—";
+  }
+  if (
+    device.semanticType === "window" ||
+    device.capabilities.some((item) => item.kind === "contact")
+  ) {
+    const contact = valueOf(device, "contact");
+    if (contact !== undefined) return isActive(contact) ? "Open" : "Closed";
+  }
+  return deviceSummary(device as DeviceWithState);
+}

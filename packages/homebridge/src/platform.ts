@@ -18,7 +18,7 @@ import {
 import type { BridgeDevice, BridgeSource, HomeKitMapping } from "@gira-hs/integration-sdk";
 import { createLogger } from "@gira-hs/model";
 import type { Device } from "@gira-hs/model";
-import { GiraProductHost } from "@gira-hs/product-host";
+import { GiraProductHost, type InstanceMode } from "@gira-hs/product-host";
 
 export const PLATFORM_NAME = "GiraHomeServer";
 export const PLUGIN_NAME = "homebridge-gira-hs";
@@ -31,8 +31,13 @@ interface GiraConfig extends PlatformConfig {
   tls?: { fingerprint?: string };
   designId?: string;
   dataDir?: string;
+  /** server: talk to the HomeServer. client: use another Gira Bridge instance. */
+  mode?: InstanceMode;
+  client?: { url?: string; apiKey?: string };
+  /** @deprecated Use mode: "client". */
   connectionMode?: "embedded" | "external";
-  external?: { url: string; apiKey: string };
+  /** @deprecated Use client. */
+  external?: { url?: string; apiKey?: string };
   management?: {
     enabled?: boolean;
     bind?: string;
@@ -40,11 +45,30 @@ interface GiraConfig extends PlatformConfig {
   };
 }
 
+/** Resolve mode and server target, accepting the pre-1.0 connectionMode keys. */
+export function resolveInstanceConfig(config: GiraConfig): {
+  mode: InstanceMode;
+  remote: { url?: string; apiKey?: string };
+} {
+  const mode: InstanceMode =
+    config.mode === "client" || config.mode === "server"
+      ? config.mode
+      : config.connectionMode === "external"
+        ? "client"
+        : "server";
+  const remote = {
+    url: config.client?.url || config.external?.url || undefined,
+    apiKey: config.client?.apiKey || config.external?.apiKey || undefined,
+  };
+  return { mode, remote };
+}
+
 export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
   private readonly accessories = new Map<string, PlatformAccessory>();
   private host: GiraProductHost | undefined;
   private source: BridgeSource | undefined;
   private unsubscribe: (() => void) | undefined;
+  private offRemoteChange: (() => void) | undefined;
 
   constructor(
     private readonly log: Logging,
@@ -63,99 +87,116 @@ export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
     this.accessories.set(accessory.UUID, accessory);
   }
 
-  private async start(): Promise<void> {
-    const connectionMode = this.config.connectionMode === "external" ? "external" : "embedded";
-    if (connectionMode === "external") {
-      await this.startExternal();
-      return;
-    }
-    await this.startEmbedded();
+  get mode(): InstanceMode {
+    return resolveInstanceConfig(this.config).mode;
   }
 
-  private async startEmbedded(): Promise<void> {
+  private async start(): Promise<void> {
     const management = this.config.management ?? {};
-    const dataDir = this.config.dataDir ?? join(homedir(), ".homebridge", "gira-hs");
+    const { mode, remote } = resolveInstanceConfig(this.config);
     const version = pluginVersion();
     this.host = new GiraProductHost({
-      dataDir,
-      bind: management.bind ?? "127.0.0.1",
+      dataDir: this.config.dataDir ?? join(homedir(), ".homebridge", "gira-hs"),
+      // The web UI is the point of the plugin, so it listens on the LAN by default.
+      bind: management.bind ?? "0.0.0.0",
       port: management.port ?? 8787,
       distribution: "homebridge",
+      instanceMode: mode,
+      remote,
       version,
       embeddedIntegrations: [{ id: "homebridge", version }],
       webDir: pluginWebDir(),
       logger: createLogger({ name: "homebridge-gira-hs", level: "info" }),
       managementEnabled: management.enabled !== false,
     });
-    await this.host.migrateLegacyConnection({
-      name: this.config.name,
-      host: this.config.host,
-      port: this.config.port,
-      username: this.config.username,
-      password: this.config.password,
-      tls: this.config.tls,
-      designId: this.config.designId,
+    if (mode === "server") {
+      await this.host.migrateLegacyConnection({
+        name: this.config.name,
+        host: this.config.host,
+        port: this.config.port,
+        username: this.config.username,
+        password: this.config.password,
+        tls: this.config.tls,
+        designId: this.config.designId,
+      });
+      // Subscribe before the host connects so the first scan is not missed.
+      this.attachSource(
+        new EmbeddedBridgeSource({
+          origin: "homebridge",
+          getRuntime: () => this.host?.primary(),
+          subscribe: (listener) =>
+            this.host!.subscribe((_id, event) => listener(event as Parameters<typeof listener>[0])),
+        }),
+      );
+      await this.source?.start();
+    }
+    try {
+      await this.host.start();
+    } catch (error) {
+      this.log.error(
+        "Gira Bridge start failed: %s",
+        error instanceof Error ? error.message : error,
+      );
+    }
+    if (mode === "client") {
+      await this.useRemote(this.host.instance.target());
+      this.offRemoteChange = this.host.instance.onChange((target) => {
+        this.log.info("Bridge server changed to %s", target?.url ?? "none");
+        void this.useRemote(target);
+      });
+    }
+    await this.syncAccessories().catch((error: unknown) => {
+      this.log.warn("Loading devices failed: %s", error instanceof Error ? error.message : error);
     });
-    this.source = new EmbeddedBridgeSource({
-      getRuntime: () => this.host?.primary(),
-      subscribe: (listener) =>
-        this.host!.subscribe((_id, event) => listener(event as Parameters<typeof listener>[0])),
-    });
-    await this.source.start();
-    this.unsubscribe = this.source.subscribe((event) => {
+    if (management.enabled !== false) {
+      this.log.info(
+        "Gira Bridge web UI (%s mode): http://%s:%s",
+        mode,
+        management.bind && management.bind !== "0.0.0.0" ? management.bind : "127.0.0.1",
+        this.host.port,
+      );
+    }
+  }
+
+  /** Client mode: (re)connect accessories to the configured bridge server. */
+  private async useRemote(target: { url: string; apiKey: string } | undefined): Promise<void> {
+    this.unsubscribe?.();
+    this.unsubscribe = undefined;
+    await this.source?.stop();
+    this.source = undefined;
+    if (!target) {
+      this.log.warn("Client mode: no bridge server set. Open the web UI to connect one.");
+      return;
+    }
+    const source = new RemoteBridgeSource({ baseUrl: target.url, apiKey: target.apiKey });
+    this.attachSource(source);
+    try {
+      await source.start();
+      await this.syncAccessories();
+      this.log.info("Using Gira Bridge server at %s", target.url);
+    } catch (error) {
+      this.log.error(
+        "Bridge server %s is not reachable: %s",
+        target.url,
+        error instanceof Error ? error.message : error,
+      );
+    }
+  }
+
+  private attachSource(source: BridgeSource): void {
+    this.source = source;
+    this.unsubscribe = source.subscribe((event) => {
       if (event.type === "ready") {
-        void this.syncAccessories();
+        void this.syncAccessories().catch(() => undefined);
       }
       if (event.type === "state") {
         this.updateFromState(event.deviceId, event.kind, event.value);
       }
     });
-    try {
-      await this.host.start();
-    } catch (error) {
-      this.log.error(
-        "Product host start failed: %s",
-        error instanceof Error ? error.message : error,
-      );
-    }
-    await this.syncAccessories();
-    if (management.enabled !== false) {
-      this.log.info(
-        "Gira management UI: http://%s:%s",
-        management.bind ?? "127.0.0.1",
-        management.port ?? 8787,
-      );
-    }
-  }
-
-  private async startExternal(): Promise<void> {
-    const external = this.config.external;
-    if (!external?.url || !external.apiKey) {
-      this.log.error("External connectionMode requires external.url and external.apiKey");
-      return;
-    }
-    try {
-      this.source = new RemoteBridgeSource({ baseUrl: external.url, apiKey: external.apiKey });
-      await this.source.start();
-      this.unsubscribe = this.source.subscribe((event) => {
-        if (event.type === "ready") {
-          void this.syncAccessories();
-        }
-        if (event.type === "state") {
-          this.updateFromState(event.deviceId, event.kind, event.value);
-        }
-      });
-      await this.syncAccessories();
-      this.log.info("Gira Homebridge using external ProductHost at %s", external.url);
-    } catch (error) {
-      this.log.error(
-        "External ProductHost connection failed: %s",
-        error instanceof Error ? error.message : error,
-      );
-    }
   }
 
   private async stop(): Promise<void> {
+    this.offRemoteChange?.();
     this.unsubscribe?.();
     await this.source?.stop();
     await this.host?.stop();

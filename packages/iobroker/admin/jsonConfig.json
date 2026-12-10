@@ -1,0 +1,82 @@
+{
+  "i18n": true,
+  "type": "panel",
+  "items": {
+    "_intro": {
+      "type": "staticText",
+      "text": "The adapter hosts the Gira Bridge web UI. Open it with the link on the instance tile to sign in to the HomeServer, hide devices or see the history.",
+      "newLine": true,
+      "xs": 12,
+      "sm": 12,
+      "md": 12,
+      "lg": 12,
+      "xl": 12
+    },
+    "mode": {
+      "type": "select",
+      "label": "Mode",
+      "newLine": true,
+      "options": [
+        { "label": "Server – connect to the HomeServer here", "value": "server" },
+        { "label": "Client – use another Gira Bridge as server", "value": "client" }
+      ],
+      "xs": 12,
+      "sm": 12,
+      "md": 6,
+      "lg": 4,
+      "xl": 4
+    },
+    "webPort": {
+      "type": "port",
+      "label": "Web UI port",
+      "min": 1,
+      "max": 65535,
+      "xs": 12,
+      "sm": 6,
+      "md": 3,
+      "lg": 2,
+      "xl": 2
+    },
+    "bind": {
+      "type": "ip",
+      "label": "Listen on",
+      "listenOnAllPorts": true,
+      "xs": 12,
+      "sm": 6,
+      "md": 3,
+      "lg": 3,
+      "xl": 3
+    },
+    "_clientHeader": {
+      "type": "header",
+      "text": "Bridge server",
+      "size": 4,
+      "newLine": true,
+      "hidden": "data.mode !== 'client'"
+    },
+    "serverUrl": {
+      "type": "text",
+      "label": "Server address",
+      "placeholder": "http://192.168.1.20:8787",
+      "help": "Leave empty to set it in the web UI instead",
+      "hidden": "data.mode !== 'client'",
+      "newLine": true,
+      "xs": 12,
+      "sm": 12,
+      "md": 6,
+      "lg": 4,
+      "xl": 4
+    },
+    "serverApiKey": {
+      "type": "password",
+      "label": "API key",
+      "help": "On the server: Developer → API keys → preset Admin",
+      "hidden": "data.mode !== 'client'",
+      "xs": 12,
+      "sm": 12,
+      "md": 6,
+      "lg": 4,
+      "xl": 4
+    }
+  }
+}

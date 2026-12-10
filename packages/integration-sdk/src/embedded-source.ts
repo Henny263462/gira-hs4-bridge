@@ -11,6 +11,8 @@ import { toBridgeDevice, toBridgeRoom } from "./bridge-source.ts";
 export interface EmbeddedBridgeAccess {
   getRuntime(): GiraRuntime | undefined;
   subscribe(listener: (event: RuntimeEvent) => void): () => void;
+  /** Recorded in the activity history as the source of writes, e.g. "homekit". */
+  origin?: string;
 }
 
 export class EmbeddedBridgeSource implements BridgeSource {
@@ -70,7 +72,7 @@ export class EmbeddedBridgeSource implements BridgeSource {
     if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") {
       throw new Error("Capability value must be string, number, or boolean");
     }
-    await runtime.setCapability(deviceId, capabilityId, value);
+    await runtime.setCapability(deviceId, capabilityId, value, { origin: this.access.origin });
   }
 
   subscribe(listener: BridgeEventListener): () => void {

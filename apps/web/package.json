@@ -10,12 +10,14 @@
     "check": "vp check"
   },
   "dependencies": {
-    "@gira-hs/api-contract": "workspace:*"
+    "@gira-hs/api-contract": "workspace:*",
+    "uqr": "catalog:"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "catalog:",
     "@sveltejs/kit": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",
+    "simple-icons": "catalog:",
     "svelte": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

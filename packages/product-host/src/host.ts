@@ -9,6 +9,7 @@ import type { WebSocketServer } from "ws";
 import type { HostDistribution, ProductHostMode } from "@gira-hs/api-contract";
 import { createLogger } from "@gira-hs/model";
 import type { Logger } from "@gira-hs/model";
+import { ActivityLog } from "./activity.ts";
 import { createApp, SetupGate } from "./app.ts";
 import { BridgeManager } from "./bridge.ts";
 import {
@@ -16,11 +17,15 @@ import {
   type EmbeddedIntegration,
   type IntegrationAdapter,
 } from "./integrations/registry.ts";
+import { LogBuffer, teeLogger } from "./log-buffer.ts";
 import { createMcpHttpHandler } from "./mcp-http.ts";
 import { allowedOrigins, isLoopbackBind } from "./origin.ts";
 import { migrateStores } from "./persistence/migrate.ts";
 import { FileStores } from "./persistence/stores.ts";
+import { InstanceControl, type InstanceMode, type RemoteSettings } from "./instance.ts";
 import { attachWebSocket } from "./ws.ts";
+
+export type NetworkValueSource = "option" | "env" | "config" | "default";
 
 export interface GiraProductHostOptions {
   dataDir: string;
@@ -38,19 +43,38 @@ export interface GiraProductHostOptions {
   https?: { cert: string; key: string };
   managementEnabled?: boolean;
   handleMcp?: (request: IncomingMessage, response: ServerResponse) => Promise<void>;
+  /**
+   * server (default): connects to the HomeServer itself.
+   * client: hosts the web UI but forwards the device API to another instance.
+   */
+  instanceMode?: InstanceMode;
+  /** Client mode: server address and API key from the platform config. */
+  remote?: RemoteSettings;
 }
 
 export class GiraProductHost {
   readonly distribution: HostDistribution;
   readonly version: string;
-  readonly bind: string;
+  /** Address the HTTP server listens on (may change via applyNetwork). */
+  bind: string;
   readonly dataDir: string;
+  readonly startedAt = new Date();
   readonly stores: FileStores;
   readonly bridge: BridgeManager;
   readonly registry: IntegrationRegistry;
   readonly app: ReturnType<typeof createApp>;
   private readonly logger: Logger;
-  private readonly portWanted: number;
+  /** Recent operational log entries, shown on the diagnostics page. */
+  readonly logs = new LogBuffer(300);
+  /** 12 h history of state changes, commands and connection events. */
+  readonly activity: ActivityLog;
+  /** Server or client role and, for clients, the server target. */
+  readonly instance: InstanceControl;
+  private detachActivity: (() => void) | undefined;
+  private portWanted: number;
+  private bindSource: NetworkValueSource;
+  private portSource: NetworkValueSource;
+  private lastNetworkError: string | undefined;
   private readonly webDir?: string;
   private readonly devOrigin?: string;
   private readonly trustProxy: boolean;
@@ -66,16 +90,29 @@ export class GiraProductHost {
     this.distribution = options.distribution ?? options.mode ?? "standalone";
     this.dataDir = options.dataDir;
     this.version = options.version ?? "0.1.0";
+    this.bindSource =
+      options.bind !== undefined ? "option" : process.env.GIRA_HS_BIND ? "env" : "default";
+    this.portSource =
+      options.port !== undefined ? "option" : process.env.GIRA_HS_HTTP_PORT ? "env" : "default";
     this.bind = options.bind ?? process.env.GIRA_HS_BIND ?? "127.0.0.1";
     this.portWanted = options.port ?? Number(process.env.GIRA_HS_HTTP_PORT ?? 8787);
-    this.logger = options.logger ?? createLogger({ name: `gira-hs:${this.distribution}` });
+    this.logger = teeLogger(
+      options.logger ?? createLogger({ name: `gira-hs:${this.distribution}` }),
+      this.logs,
+    );
     this.devOrigin = options.devOrigin ?? process.env.GIRA_HS_DEV_ORIGIN;
     this.trustProxy = options.trustProxy ?? process.env.GIRA_HS_TRUST_PROXY === "1";
     this.https = options.https;
     this.managementEnabled = options.managementEnabled ?? true;
     this.webDir = resolveWebDir(options.webDir);
     this.stores = new FileStores(this.dataDir);
+    this.instance = new InstanceControl(
+      options.instanceMode ?? "server",
+      this.stores,
+      options.remote,
+    );
     this.bridge = new BridgeManager(this.logger);
+    this.activity = new ActivityLog({ file: join(this.dataDir, "activity.jsonl") });
     this.registry = new IntegrationRegistry(this.distribution, options.embeddedIntegrations ?? []);
     this.handleMcp =
       options.handleMcp ??
@@ -83,6 +120,7 @@ export class GiraProductHost {
         stores: this.stores,
         version: this.version,
         access: {
+          origin: "mcp",
           getRuntime: () => this.primary(),
           subscribe: (listener) =>
             this.subscribe((_id, event) => listener(event as Parameters<typeof listener>[0])),
@@ -112,6 +150,18 @@ export class GiraProductHost {
       devOrigin: this.devOrigin,
       trustProxy: this.trustProxy,
       setupGate: new SetupGate(),
+      dataDir: this.dataDir,
+      logs: this.logs,
+      activity: this.activity,
+      instance: this.instance,
+      webSocketClients: () => this.wss?.clients.size ?? 0,
+      network: {
+        active: () => ({ bind: this.bind, port: this.port }),
+        sources: () => ({ bind: this.bindSource, port: this.portSource }),
+        lastError: () => this.lastNetworkError,
+        startedAt: this.startedAt,
+        apply: (bind, port) => this.applyNetwork(bind, port),
+      },
     });
   }
 
@@ -155,55 +205,163 @@ export class GiraProductHost {
   }
 
   async start(): Promise<{ port: number }> {
+    await migrateStores(this.stores);
+    const config = await this.stores.config.load();
+    if (this.bindSource === "default" && config.bind) {
+      this.bind = config.bind;
+      this.bindSource = "config";
+    }
+    if (this.portSource === "default" && config.port) {
+      this.portWanted = config.port;
+      this.portSource = "config";
+    }
     if (!isLoopbackBind(this.bind)) {
       this.logger.warn("Binding beyond loopback; session auth is mandatory", { bind: this.bind });
     }
-    await migrateStores(this.stores);
-    await this.restoreConnections();
+    if (this.instance.mode === "client") {
+      const target = await this.instance.load().catch((error: unknown) => {
+        this.logger.warn("Invalid bridge server address", {
+          error: error instanceof Error ? error.message : "unknown",
+        });
+        return undefined;
+      });
+      this.logger.info("Running in client mode", { server: target?.url ?? "not configured" });
+    } else {
+      this.bridge.setExcluded(config.excludedDevices ?? []);
+      await this.activity.load().catch(() => undefined);
+      this.detachActivity ??= this.activity.attach(this.bridge);
+      await this.restoreConnections();
+    }
     if (!this.managementEnabled) {
       await this.startAdapters();
       return { port: 0 };
     }
+    await this.listen(this.bind, this.portWanted);
+    await this.startAdapters();
+    return { port: this.listeningPort };
+  }
+
+  /**
+   * Moves the management server to a new address without restarting the process.
+   * Rolls back to the previous address if the new one cannot be bound.
+   */
+  async applyNetwork(bind: string, port: number): Promise<void> {
+    if (!this.server) {
+      throw new Error("Management server is not running");
+    }
+    const previous = { bind: this.bind, port: this.listeningPort };
+    await this.closeListener();
+    try {
+      await this.listen(bind, port);
+      this.lastNetworkError = undefined;
+    } catch (error) {
+      this.lastNetworkError = error instanceof Error ? error.message : "bind failed";
+      this.logger.warn("Applying network settings failed, rolling back", {
+        bind,
+        port,
+        error: this.lastNetworkError,
+      });
+      await this.listen(previous.bind, previous.port);
+      throw error;
+    }
+  }
+
+  private async listen(bind: string, port: number): Promise<void> {
     const listener = getRequestListener(this.app.fetch);
     const handler = (request: IncomingMessage, response: ServerResponse): void => {
       const path = (request.url ?? "").split("?")[0];
       if (path === "/mcp" && this.handleMcp) {
-        void this.handleMcp(request, response);
+        void this.serveMcp(request, response);
         return;
       }
       void listener(request, response);
     };
-    this.server = this.https
+    const server = this.https
       ? createHttpsServer({ cert: this.https.cert, key: this.https.key }, handler)
       : createHttpServer(handler);
-    this.wss = attachWebSocket({
-      server: this.server,
+    const wss = attachWebSocket({
+      server,
       stores: this.stores,
       bridge: this.bridge,
-      allowedOrigins: () =>
+      activity: this.activity,
+      instance: this.instance,
+      // Same rule as the HTTP Origin check: the browser's Origin must match the
+      // Host it used, so LAN clients work when bound to 0.0.0.0.
+      allowedOrigins: (requestHost?: string) =>
         allowedOrigins({
-          hostHeader: `${isLoopbackBind(this.bind) ? "127.0.0.1" : this.bind}:${this.port}`,
+          hostHeader:
+            requestHost ?? `${isLoopbackBind(this.bind) ? "127.0.0.1" : this.bind}:${this.port}`,
           port: this.port,
           devOrigin: this.devOrigin,
         }),
     });
-    await new Promise<void>((resolve, reject) => {
-      this.server?.once("error", reject);
-      this.server?.listen(this.portWanted, this.bind, () => resolve());
-    });
-    const address = this.server.address();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(port, bind, () => {
+          server.off("error", reject);
+          resolve();
+        });
+      });
+    } catch (error) {
+      wss.close();
+      throw error;
+    }
+    const address = server.address();
     if (!address || typeof address === "string") {
       throw new Error("Product host failed to bind");
     }
+    this.server = server;
+    this.wss = wss;
+    this.bind = bind;
     this.listeningPort = address.port;
     this.logger.info("Gira product host listening", {
-      bind: this.bind,
+      bind,
       port: this.listeningPort,
       distribution: this.distribution,
       dataDir: this.dataDir,
     });
-    await this.startAdapters();
-    return { port: this.listeningPort };
+  }
+
+  private async closeListener(): Promise<void> {
+    const wss = this.wss;
+    const server = this.server;
+    this.wss = undefined;
+    this.server = undefined;
+    if (wss) {
+      for (const client of wss.clients) {
+        client.terminate();
+      }
+      await new Promise<void>((resolve) => wss.close(() => resolve()));
+    }
+    if (server) {
+      server.closeAllConnections?.();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  }
+
+  private async serveMcp(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const config = await this.stores.config.load();
+    if (this.instance.mode === "client") {
+      response.writeHead(503, { "Content-Type": "application/json" });
+      response.end(
+        JSON.stringify({
+          error: {
+            code: "McpDisabled",
+            message: "MCP is served by the bridge server, not by a client instance",
+          },
+        }),
+      );
+      return;
+    }
+    if (config.mcp?.enabled === false) {
+      response.writeHead(503, { "Content-Type": "application/json" });
+      response.end(
+        JSON.stringify({ error: { code: "McpDisabled", message: "MCP is disabled in settings" } }),
+      );
+      return;
+    }
+    await this.handleMcp?.(request, response);
   }
 
   async stop(): Promise<void> {
@@ -218,16 +376,10 @@ export class GiraProductHost {
       }
     }
     await this.bridge.disconnectAll();
-    if (this.wss) {
-      await new Promise<void>((resolve) => this.wss?.close(() => resolve()));
-      this.wss = undefined;
-    }
-    if (this.server) {
-      await new Promise<void>((resolve, reject) => {
-        this.server?.close((error) => (error ? reject(error) : resolve()));
-      });
-      this.server = undefined;
-    }
+    this.detachActivity?.();
+    this.detachActivity = undefined;
+    await this.activity.close();
+    await this.closeListener();
   }
 
   async restoreConnections(): Promise<void> {

@@ -1,4 +1,5 @@
 export { GiraProductHost, resolveWebDir } from "./host.ts";
+export { LogBuffer, teeLogger } from "./log-buffer.ts";
 export type { GiraProductHostOptions } from "./host.ts";
 export { createApp, SetupGate, SESSION_COOKIE, CSRF_COOKIE, parseCookieHeader } from "./app.ts";
 export type { AppOptions } from "./app.ts";
@@ -31,6 +32,17 @@ export type {
   IntegrationAdapter,
 } from "./integrations/registry.ts";
 export { BridgeManager } from "./bridge.ts";
+export { ActivityLog, ACTIVITY_KINDS } from "./activity.ts";
 export { resolveStaticFile } from "./static.ts";
 export { hashPassword, verifyPassword } from "./auth/passwords.ts";
 export { authorizeUpgrade } from "./ws.ts";
+export {
+  InstanceControl,
+  probeRemote,
+  normalizeRemoteUrl,
+  type InstanceMode,
+  type RemoteSettings,
+  type RemoteTarget,
+  type RemoteProbe,
+} from "./instance.ts";
+export { PlatformBridgeSource } from "./platform-source.ts";

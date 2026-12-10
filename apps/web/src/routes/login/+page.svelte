@@ -1,4 +1,5 @@
 <script>
+  import Logo from "$lib/Logo.svelte";
   import { api } from "$lib/api";
 
   let username = $state("");
@@ -24,17 +25,22 @@
 
 <section class="card auth-card" aria-busy={busy}>
   <div class="auth-brand">
-    <span class="boot-mark" aria-hidden="true"></span>
-    Gira HomeServer
+    <Logo size={44} />
+    <h1>Sign in</h1>
+    <p>Gira HomeServer Bridge</p>
   </div>
-  <h1>Sign in</h1>
-  <p class="lead">Local administrator account for this Gira bridge.</p>
   <form onsubmit={(event) => { event.preventDefault(); void submit(); }}>
-    <div class="field"><span>Username</span><input bind:value={username} autocomplete="username" spellcheck="false" disabled={busy} /></div>
-    <div class="field"><span>Password</span><input type="password" bind:value={password} autocomplete="current-password" disabled={busy} /></div>
+    <label class="field">
+      <span>Username</span>
+      <input bind:value={username} autocomplete="username" spellcheck="false" required disabled={busy} />
+    </label>
+    <label class="field">
+      <span>Password</span>
+      <input type="password" bind:value={password} autocomplete="current-password" required disabled={busy} />
+    </label>
     {#if error}<p class="error">{error}</p>{/if}
-    <button class="btn" class:loading={busy} type="submit" disabled={busy}>
-      {busy ? "Signing in…" : "Continue"}
+    <button class="btn lg" class:loading={busy} type="submit" disabled={busy}>
+      {busy ? "Signing in…" : "Sign in"}
     </button>
   </form>
 </section>

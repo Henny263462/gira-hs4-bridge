@@ -5,7 +5,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import { FakeHomeServer } from "@gira-hs/protocol";
-import { GiraHomeServerPlatform, mapDevice, plugin as registerPlugin } from "./platform.ts";
+import { createApiKey, GiraProductHost } from "@gira-hs/product-host";
+import { silentLogger } from "@gira-hs/model";
+import {
+  GiraHomeServerPlatform,
+  mapDevice,
+  plugin as registerPlugin,
+  resolveInstanceConfig,
+} from "./platform.ts";
 import { createHomebridgeHarness } from "./harness.ts";
 import type { Device } from "@gira-hs/model";
 
@@ -184,6 +191,15 @@ describe("homebridge platform harness", () => {
     const on = dimmer
       ?.getService(harness.hap.Service.Lightbulb)
       ?.getCharacteristic(harness.hap.Characteristic.On);
+    console.log(
+      JSON.stringify(
+        harness.registered.map((a) => [
+          a.displayName,
+          a.context,
+          a.services.map((s) => String(s.type)),
+        ]),
+      ),
+    );
     expect(on).toBeDefined();
     await on?.write(true);
 
@@ -202,20 +218,102 @@ describe("homebridge platform harness", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
 
-  it("external connectionMode uses RemoteBridgeSource and skips ProductHost", async () => {
+  it("client mode hosts the web UI and mirrors devices from a bridge server", async () => {
+    const serverFake = new FakeHomeServer({
+      projectXml: readFileSync(
+        join(root, "fixtures/projects/synthetic/qc-client-project.xml"),
+        "utf8",
+      ),
+      templatesXml: readFileSync(
+        join(root, "fixtures/projects/synthetic/client-templates.xml"),
+        "utf8",
+      ),
+      values: { "2242": { value: 1 } },
+    });
+    const info = await serverFake.start();
+    const server = new GiraProductHost({
+      dataDir: await mkdtemp(join(tmpdir(), "gira-hb-server-")),
+      bind: "127.0.0.1",
+      port: 0,
+      distribution: "standalone",
+      logger: silentLogger,
+    });
+    const { port: serverPort } = await server.start();
+    const origin = `http://127.0.0.1:${serverPort}`;
+    await server.migrateLegacyConnection({
+      host: info.host,
+      port: info.port,
+      username: serverFake.username,
+      password: serverFake.password,
+      tls: { fingerprint: info.fingerprint },
+    });
+    await server.restoreConnections();
+    await server.stores.auth.save({
+      users: [
+        {
+          id: "u1",
+          username: "admin",
+          passwordHash: "x",
+          role: "admin",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+    });
+    const { token } = await createApiKey(server.stores, { name: "homebridge", scopes: ["admin"] });
+
     const harness = createHomebridgeHarness();
     const platform = new GiraHomeServerPlatform(
       harness.log,
       {
         platform: "GiraHomeServer",
-        connectionMode: "external",
-        external: { url: "http://127.0.0.1:1", apiKey: "gira_test_key" },
+        mode: "client",
+        client: { url: origin, apiKey: token },
+        dataDir: await mkdtemp(join(tmpdir(), "gira-hb-client-")),
+        management: { bind: "127.0.0.1", port: 0 },
       },
       harness.api,
     );
     harness.launch();
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    expect(platform.productHost).toBeUndefined();
+    const deadline = Date.now() + 8_000;
+    while (
+      Date.now() < deadline &&
+      !harness.registered.some((item) => item.displayName === "Dimmer")
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    expect(platform.mode).toBe("client");
+    expect(harness.registered.some((item) => item.displayName === "Dimmer")).toBe(true);
+
+    const on = harness.registered
+      .find((item) => item.displayName === "Dimmer")
+      ?.getService(harness.hap.Service.Lightbulb)
+      ?.getCharacteristic(harness.hap.Characteristic.On);
+    expect(on).toBeDefined();
+    await on?.write(false);
+    const history = server.activity.query({ deviceId: "hs:device:102" });
+    expect(history.items.some((item) => item.kind === "command")).toBe(true);
+
+    const clientPort = platform.productHost?.port;
+    const status = (await (
+      await fetch(`http://127.0.0.1:${clientPort}/api/v1/auth/status`)
+    ).json()) as { distribution: string; instanceMode: string };
+    expect(status).toMatchObject({ distribution: "homebridge", instanceMode: "client" });
+
     harness.shutdown();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await server.stop();
+    await serverFake.stop();
+  });
+
+  it("maps the legacy external connectionMode to client mode", () => {
+    expect(
+      resolveInstanceConfig({
+        platform: "GiraHomeServer",
+        connectionMode: "external",
+        external: { url: "http://bridge:8787", apiKey: "gira_k" },
+      }),
+    ).toEqual({ mode: "client", remote: { url: "http://bridge:8787", apiKey: "gira_k" } });
+    expect(resolveInstanceConfig({ platform: "GiraHomeServer" }).mode).toBe("server");
   });
 });

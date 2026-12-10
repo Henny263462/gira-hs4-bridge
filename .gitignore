@@ -13,7 +13,11 @@ dist-ssr
 .vite
 apps/web/build
 packages/homebridge/web
+packages/iobroker/web
 packages/product-host/web
+packages/home-assistant/addon/app
+__pycache__/
+.pytest_cache/
 *.local
 
 # dotenv / secrets

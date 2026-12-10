@@ -1,0 +1,42 @@
+{
+  "name": "iobroker.gira-hs",
+  "version": "0.1.0",
+  "description": "Gira HomeServer 4 for ioBroker, with the Gira Bridge web UI built in.",
+  "keywords": [
+    "gira",
+    "homeserver",
+    "ioBroker",
+    "knx"
+  ],
+  "license": "MIT",
+  "files": [
+    "admin",
+    "dist",
+    "web",
+    "io-package.json"
+  ],
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "pack": "vp pack",
+    "build": "vp pack",
+    "test": "vp test",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.2.3"
+  },
+  "devDependencies": {
+    "@gira-hs/integration-sdk": "workspace:*",
+    "@gira-hs/model": "workspace:*",
+    "@gira-hs/product-host": "workspace:*",
+    "@gira-hs/protocol": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

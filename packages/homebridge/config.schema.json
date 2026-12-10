@@ -2,17 +2,86 @@
   "pluginAlias": "GiraHomeServer",
   "pluginType": "platform",
   "singular": true,
+  "headerDisplay": "Gira Bridge for Homebridge. The plugin always hosts its own web UI. In **server** mode it connects to the HomeServer itself; in **client** mode it uses another Gira Bridge (standalone, Home Assistant or ioBroker) as its server.",
+  "footerDisplay": "Open the web UI at http://<homebridge-host>:<port> to finish setup.",
   "schema": {
     "type": "object",
     "properties": {
       "name": { "title": "Name", "type": "string", "default": "Gira HomeServer" },
-      "host": { "title": "Host (legacy, migrated into the UI)", "type": "string" },
-      "port": { "title": "Port", "type": "integer", "default": 443 },
-      "username": { "title": "Username (legacy)", "type": "string" },
-      "password": { "title": "Password (legacy)", "type": "string" },
+      "mode": {
+        "title": "Mode",
+        "type": "string",
+        "default": "server",
+        "oneOf": [
+          { "title": "Server – connect to the HomeServer here", "enum": ["server"] },
+          { "title": "Client – use another Gira Bridge as server", "enum": ["client"] }
+        ]
+      },
+      "client": {
+        "title": "Bridge server",
+        "type": "object",
+        "condition": { "functionBody": "return model.mode === 'client';" },
+        "properties": {
+          "url": {
+            "title": "Server address",
+            "type": "string",
+            "placeholder": "http://192.168.1.20:8787",
+            "description": "Leave empty to set it in the web UI instead."
+          },
+          "apiKey": {
+            "title": "API key",
+            "type": "string",
+            "description": "Create a key with the Admin preset on the server (Developer → API keys)."
+          }
+        }
+      },
+      "management": {
+        "title": "Web UI",
+        "type": "object",
+        "properties": {
+          "enabled": { "title": "Host the web UI", "type": "boolean", "default": true },
+          "bind": {
+            "title": "Listen on",
+            "type": "string",
+            "default": "0.0.0.0",
+            "oneOf": [
+              { "title": "All networks (0.0.0.0)", "enum": ["0.0.0.0"] },
+              { "title": "This machine only (127.0.0.1)", "enum": ["127.0.0.1"] }
+            ]
+          },
+          "port": { "title": "Port", "type": "integer", "default": 8787 }
+        }
+      },
+      "dataDir": {
+        "title": "Data folder",
+        "type": "string",
+        "description": "Defaults to ~/.homebridge/gira-hs."
+      },
+      "host": {
+        "title": "HomeServer host (legacy, moved into the web UI)",
+        "type": "string",
+        "condition": { "functionBody": "return model.mode !== 'client' && !!model.host;" }
+      },
+      "port": {
+        "title": "Port",
+        "type": "integer",
+        "default": 443,
+        "condition": { "functionBody": "return model.mode !== 'client' && !!model.host;" }
+      },
+      "username": {
+        "title": "Username (legacy)",
+        "type": "string",
+        "condition": { "functionBody": "return model.mode !== 'client' && !!model.host;" }
+      },
+      "password": {
+        "title": "Password (legacy)",
+        "type": "string",
+        "condition": { "functionBody": "return model.mode !== 'client' && !!model.host;" }
+      },
       "tls": {
         "title": "TLS",
         "type": "object",
+        "condition": { "functionBody": "return model.mode !== 'client' && !!model.host;" },
         "properties": {
           "fingerprint": { "title": "SHA-256 fingerprint", "type": "string" }
         }
@@ -20,33 +89,7 @@
       "designId": {
         "title": "QuadClient design ID",
         "type": "string",
-        "description": "Required only if the HomeServer has several design_* folders and config.xml does not name one."
-      },
-      "connectionMode": {
-        "title": "Connection mode",
-        "type": "string",
-        "default": "embedded",
-        "oneOf": [
-          { "title": "Embedded ProductHost", "enum": ["embedded"] },
-          { "title": "External Gira Bridge", "enum": ["external"] }
-        ]
-      },
-      "external": {
-        "title": "External ProductHost",
-        "type": "object",
-        "properties": {
-          "url": { "title": "Base URL", "type": "string" },
-          "apiKey": { "title": "API key", "type": "string" }
-        }
-      },
-      "management": {
-        "title": "Embedded management UI",
-        "type": "object",
-        "properties": {
-          "enabled": { "title": "Enable management UI", "type": "boolean", "default": true },
-          "bind": { "title": "Bind address", "type": "string", "default": "127.0.0.1" },
-          "port": { "title": "Port", "type": "integer", "default": 8787 }
-        }
+        "condition": { "functionBody": "return model.mode !== 'client' && !!model.host;" }
       }
     }
   }

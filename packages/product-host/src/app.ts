@@ -1,5 +1,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { networkInterfaces } from "node:os";
+import { monitorEventLoopDelay } from "node:perf_hooks";
 import { extname } from "node:path";
 import { Hono } from "hono";
 import type { Context } from "hono";
@@ -15,8 +17,14 @@ import {
   type AuthStatusResponse,
   type HostDistribution,
   type IntegrationsResponse,
+  type NetworkValueSource,
+  type SettingsResponse,
+  type DiagnosticsLogsResponse,
+  type SystemDiagnosticsResponse,
   type ProductHostMode,
   type WsEvent,
+  type ActivityKind,
+  type InstanceResponse,
 } from "@gira-hs/api-contract";
 import { AuthenticationError, createLogger, isGiraError, toErrorBody } from "@gira-hs/model";
 import type { ConnectionConfig } from "@gira-hs/model";
@@ -27,6 +35,15 @@ import {
   UNTRUSTED_CERT_HINT,
 } from "@gira-hs/protocol";
 import { GiraRuntime } from "@gira-hs/runtime";
+import { ACTIVITY_KINDS, type ActivityLog } from "./activity.ts";
+import {
+  forwardRequest,
+  forwardScope,
+  isLocalPath,
+  normalizeRemoteUrl,
+  probeRemote,
+  type InstanceControl,
+} from "./instance.ts";
 import type { BridgeManager } from "./bridge.ts";
 import { hashPassword, randomToken, verifyPassword } from "./auth/passwords.ts";
 import type { AuthPrincipal } from "./auth/principal.ts";
@@ -40,7 +57,8 @@ import {
   toRoomDto,
 } from "./devices.ts";
 import { buildHostResponse, hostHeadline, IntegrationRegistry } from "./integrations/registry.ts";
-import { allowedOrigins, originAllowed } from "./origin.ts";
+import { allowedOrigins, isLoopbackBind, originAllowed } from "./origin.ts";
+import type { LogBuffer } from "./log-buffer.ts";
 import {
   createApiKey,
   lookupApiKey,
@@ -108,6 +126,36 @@ const changePasswordSchema = z.object({
   newPassword: z.string().min(8).max(256),
 });
 
+export interface NetworkControl {
+  active(): { bind: string; port: number };
+  sources(): { bind: NetworkValueSource; port: NetworkValueSource };
+  lastError(): string | undefined;
+  startedAt: Date;
+  apply(bind: string, port: number): Promise<void>;
+}
+
+const settingsSchema = z.object({
+  network: z
+    .object({
+      bind: z.union([z.literal("localhost"), z.ipv4(), z.ipv6()]),
+      port: z.number().int().min(1).max(65535),
+    })
+    .optional(),
+  mcp: z.object({ enabled: z.boolean() }).optional(),
+});
+
+function lanAddresses(): string[] {
+  const result: string[] = [];
+  for (const entries of Object.values(networkInterfaces())) {
+    for (const entry of entries ?? []) {
+      if (entry.family === "IPv4" && !entry.internal && !entry.address.startsWith("169.254.")) {
+        result.push(entry.address);
+      }
+    }
+  }
+  return result;
+}
+
 export interface AppOptions {
   bridge: BridgeManager;
   stores: FileStores;
@@ -124,6 +172,15 @@ export interface AppOptions {
   devOrigin?: string;
   trustProxy?: boolean;
   setupGate: SetupGate;
+  network?: NetworkControl;
+  dataDir?: string;
+  /** In-memory log for the diagnostics page. */
+  logs?: LogBuffer;
+  /** Server-side 12 h activity history. */
+  activity?: ActivityLog;
+  webSocketClients?: () => number;
+  /** Server/client role; client mode forwards the device API to another instance. */
+  instance?: InstanceControl;
 }
 
 export class SetupGate {
@@ -138,6 +195,13 @@ export class SetupGate {
     return previous.then(fn).finally(() => release());
   }
 }
+
+const PLATFORM_NAMES: Record<HostDistribution, string> = {
+  standalone: "server",
+  homebridge: "Homebridge",
+  "home-assistant": "Home Assistant add-on",
+  iobroker: "ioBroker adapter",
+};
 
 const PUBLIC_AUTH = new Set([
   `GET ${API_PREFIX}/auth/status`,
@@ -260,7 +324,10 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     devOrigin,
     trustProxy = false,
     setupGate,
+    activity,
+    instance,
   } = options;
+  const instanceMode = instance?.mode ?? "server";
   const distribution = options.distribution ?? mode;
   const registry = options.registry ?? new IntegrationRegistry(distribution);
 
@@ -270,6 +337,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
       version,
       managementEnabled,
       registry,
+      instanceMode,
     });
 
   const deny = (c: Context, message = "Insufficient scope") =>
@@ -350,6 +418,151 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     await next();
   });
 
+  if (instance?.mode === "client") {
+    // Client mode: answer auth, settings and host info here, forward everything
+    // else to the server instance with the stored API key.
+    app.use(`${API_PREFIX}/*`, async (c, next) => {
+      const path = c.req.path;
+      if (isLocalPath(path)) {
+        await next();
+        return;
+      }
+      const method = c.req.method.toUpperCase();
+      if (!hasScope(c.get("principal"), forwardScope(method, path))) {
+        return deny(c);
+      }
+      const target = instance.target();
+      const isStatus = path === `${API_PREFIX}/status`;
+      const offline = (message: string) =>
+        c.json({
+          status: "disconnected",
+          apiVersion: API_VERSION,
+          distribution,
+          hostMode: distribution,
+          instanceMode,
+          lastError: message,
+        });
+      if (!target) {
+        const message = "No bridge server configured. Add its address and an API key.";
+        return isStatus
+          ? offline(message)
+          : c.json({ error: { code: "NotConfigured", message } }, 503);
+      }
+      try {
+        const response = await forwardRequest(c.req.raw, path, target);
+        if (isStatus && response.ok) {
+          const body = (await response.json()) as Record<string, unknown>;
+          return c.json({ ...body, distribution, hostMode: distribution, instanceMode });
+        }
+        if (response.status === 401) {
+          const message = "The bridge server rejected the API key";
+          return isStatus
+            ? offline(message)
+            : c.json({ error: { code: "RemoteAuthError", message } }, 502);
+        }
+        return response;
+      } catch (error) {
+        const message = `Bridge server ${target.url} is not reachable${
+          error instanceof Error ? ` (${error.message})` : ""
+        }`;
+        return isStatus
+          ? offline(message)
+          : c.json({ error: { code: "RemoteUnavailable", message } }, 502);
+      }
+    });
+  }
+
+  const instanceBody = async (probe: boolean): Promise<InstanceResponse> => {
+    const target = instance?.target();
+    const config = await stores.config.load();
+    const secrets = await stores.secrets.load();
+    return {
+      mode: instanceMode,
+      distribution,
+      remoteUrl: target?.url ?? config.instance?.remoteUrl,
+      apiKeyConfigured: Boolean(target?.apiKey ?? secrets.remoteApiKey),
+      source: instance?.source ?? "config",
+      remote: probe && target ? await probeRemote(target, 5000) : undefined,
+    };
+  };
+
+  app.get(`${API_PREFIX}/instance`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    return c.json(await instanceBody(c.req.query("probe") !== "0"));
+  });
+
+  const instanceWriteSchema = z.object({
+    url: z.string().min(1).max(500),
+    apiKey: z.string().max(500).optional(),
+  });
+
+  const resolveInstanceTarget = async (body: unknown) => {
+    const parsed = instanceWriteSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new Error("Enter the server address");
+    }
+    const url = normalizeRemoteUrl(parsed.data.url);
+    const apiKey = parsed.data.apiKey?.trim() || (await stores.secrets.load()).remoteApiKey;
+    if (!apiKey) {
+      throw new Error("Enter an API key created on the bridge server");
+    }
+    return { url, apiKey };
+  };
+
+  app.post(`${API_PREFIX}/instance/test`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    try {
+      return c.json(await probeRemote(await resolveInstanceTarget(await c.req.json())));
+    } catch (error) {
+      return c.json({ ok: false, error: error instanceof Error ? error.message : "Invalid" });
+    }
+  });
+
+  app.put(`${API_PREFIX}/instance`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    if (!instance || instance.mode !== "client") {
+      return c.json(
+        { error: { code: "WriteRejectedError", message: "This instance runs in server mode" } },
+        409,
+      );
+    }
+    if (instance.source === "platform") {
+      return c.json(
+        {
+          error: {
+            code: "WriteRejectedError",
+            message: `The server is set in the ${PLATFORM_NAMES[distribution]} configuration`,
+          },
+        },
+        409,
+      );
+    }
+    let target;
+    try {
+      target = await resolveInstanceTarget(await c.req.json());
+    } catch (error) {
+      return c.json(
+        { error: { code: "WriteRejectedError", message: (error as Error).message } },
+        400,
+      );
+    }
+    const probe = await probeRemote(target);
+    if (!probe.ok) {
+      return c.json(
+        { error: { code: "RemoteUnavailable", message: probe.error ?? "Server check failed" } },
+        400,
+      );
+    }
+    await instance.save(target);
+    return c.json(await instanceBody(true));
+  });
+
   app.get(`${API_PREFIX}/auth/status`, async (c) => {
     const users = await stores.auth.list();
     const principal = c.get("principal");
@@ -358,6 +571,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
       authenticated: Boolean(principal && principal.kind === "session"),
       distribution,
       hostMode: distribution,
+      instanceMode,
       username: principal && principal.kind === "session" ? principal.username : undefined,
       role: principal && principal.kind === "session" ? principal.role : undefined,
     };
@@ -475,6 +689,8 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
       primaryConnectionId: bridge.primaryId,
       distribution,
       hostMode: distribution,
+      instanceMode,
+      lastError: runtime?.status === "ready" ? undefined : runtime?.lastError,
     });
   });
 
@@ -508,11 +724,72 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
       return deny(c);
     }
     const runtime = bridge.primary();
-    const devices = (runtime?.devices ?? []).map((device) => ({
+    // Hidden devices are only listed for admins who ask for them (to restore them).
+    const includeExcluded =
+      c.req.query("include") === "excluded" && hasScope(c.get("principal"), "admin");
+    const source = includeExcluded ? (runtime?.allDevices ?? []) : (runtime?.devices ?? []);
+    const devices = source.map((device) => ({
       ...toDeviceDto(runtime, device),
+      ...(includeExcluded && runtime?.isExcluded(device.id) ? { excluded: true } : {}),
       state: runtime ? capabilityState(runtime, device) : {},
     }));
     return c.json(jsonSafe(devices));
+  });
+
+  app.put(`${API_PREFIX}/devices/:id/visibility`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    const parsed = z.object({ excluded: z.boolean() }).safeParse(await c.req.json());
+    if (!parsed.success) {
+      return c.json({ error: { code: "WriteRejectedError", message: "Invalid body" } }, 400);
+    }
+    const id = c.req.param("id");
+    const config = await stores.config.load();
+    const next = new Set(config.excludedDevices ?? []);
+    if (parsed.data.excluded) next.add(id);
+    else next.delete(id);
+    await stores.config.save({ ...config, excludedDevices: [...next] });
+    bridge.setExcluded(next);
+    bridge.emit("event", "primary", { type: "visibility", id, excluded: parsed.data.excluded });
+    // HomeKit and other embedded integrations rebuild their accessory list.
+    for (const item of registry.list()) {
+      if (item.connection === "embedded" && item.status === "active") {
+        await restartIntegration?.(item.id).catch(() => undefined);
+      }
+    }
+    return c.json({ ok: true, id, excluded: parsed.data.excluded });
+  });
+
+  app.get(`${API_PREFIX}/activity`, (c) => {
+    if (!hasScope(c.get("principal"), "devices:read")) {
+      return deny(c);
+    }
+    if (!activity) {
+      return c.json({ error: { code: "NotAvailable", message: "Activity history is off" } }, 404);
+    }
+    const time = (value: string | undefined) => {
+      const parsed = value ? Date.parse(value) : Number.NaN;
+      return Number.isFinite(parsed) ? parsed : undefined;
+    };
+    const kinds = (c.req.query("kinds") ?? "")
+      .split(",")
+      .filter((kind): kind is ActivityKind => (ACTIVITY_KINDS as string[]).includes(kind));
+    const number = (value: string | undefined) =>
+      value !== undefined && Number.isFinite(Number(value)) ? Number(value) : undefined;
+    return c.json(
+      activity.query({
+        since: time(c.req.query("since")),
+        until: time(c.req.query("until")),
+        deviceId: c.req.query("deviceId") || undefined,
+        roomId: c.req.query("roomId") || undefined,
+        q: c.req.query("q") || undefined,
+        kinds,
+        before: number(c.req.query("before")),
+        limit: number(c.req.query("limit")),
+        bucketMs: Math.max(60_000, number(c.req.query("bucketMs")) ?? 600_000),
+      }),
+    );
   });
 
   app.get(`${API_PREFIX}/devices/:id`, (c) => {
@@ -537,6 +814,18 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
           })),
       }),
     );
+  });
+
+  // All device states in one call (used by Home Assistant and other pollers).
+  app.get(`${API_PREFIX}/states`, (c) => {
+    if (!hasScope(c.get("principal"), "devices:read")) {
+      return deny(c);
+    }
+    const runtime = bridge.primary();
+    if (!runtime) {
+      return c.json([]);
+    }
+    return c.json(jsonSafe(runtime.devices.map((device) => toDeviceStateDto(runtime, device))));
   });
 
   app.get(`${API_PREFIX}/devices/:id/state`, (c) => {
@@ -594,7 +883,21 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
       return c.json({ error: { code: "WriteRejectedError", message: "Invalid body" } }, 400);
     }
     try {
-      await runtime.setCapability(c.req.param("id"), c.req.param("capability"), parsed.data.value);
+      const principal = c.get("principal");
+      const origin =
+        principal?.kind === "service"
+          ? {
+              origin: "api",
+              label: (await stores.apiKeys.load()).keys.find((key) => key.id === principal.tokenId)
+                ?.name,
+            }
+          : { origin: "web" };
+      await runtime.setCapability(
+        c.req.param("id"),
+        c.req.param("capability"),
+        parsed.data.value,
+        origin,
+      );
       return c.json({ ok: true });
     } catch (error) {
       return c.json(toErrorBody(error), 400);
@@ -726,9 +1029,12 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     ) {
       return deny(c);
     }
-    const origin = publicBaseUrl ?? `http://${bind === "0.0.0.0" ? "127.0.0.1" : bind}:${port}`;
+    const live = options.network?.active() ?? { bind, port };
+    const origin =
+      publicBaseUrl ?? `http://${live.bind === "0.0.0.0" ? "127.0.0.1" : live.bind}:${live.port}`;
     return c.json({
-      enabled: managementEnabled,
+      // Client instances leave MCP to the bridge server.
+      enabled: managementEnabled && instanceMode !== "client",
       httpPath: MCP_HTTP_PATH,
       httpUrl: `${origin}${MCP_HTTP_PATH}`,
       tools: [
@@ -853,6 +1159,156 @@ await gira.devices.setCapability(devices[0].id, "brightness", 50);`,
     return c.json({ ok: true });
   });
 
+  const settingsBody = async (): Promise<SettingsResponse> => {
+    const config = await stores.config.load();
+    const live = options.network?.active() ?? { bind, port };
+    return {
+      network: {
+        bind: config.bind ?? bind,
+        port: config.port ?? port,
+        activeBind: live.bind,
+        activePort: live.port,
+        sources: options.network?.sources() ?? { bind: "option", port: "option" },
+        lanAddresses: lanAddresses(),
+        lastError: options.network?.lastError(),
+      },
+      mcp: { enabled: config.mcp?.enabled !== false },
+      server: {
+        version,
+        distribution: options.distribution ?? mode,
+        startedAt: (options.network?.startedAt ?? new Date()).toISOString(),
+        nodeVersion: process.version,
+        platform: process.platform,
+        dataDir: options.dataDir,
+      },
+    };
+  };
+
+  app.get(`${API_PREFIX}/settings`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    return c.json(await settingsBody());
+  });
+
+  app.put(`${API_PREFIX}/settings`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    const parsed = settingsSchema.safeParse(await c.req.json());
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: {
+            code: "WriteRejectedError",
+            message: parsed.error.issues[0]?.message ?? "Invalid settings",
+          },
+        },
+        400,
+      );
+    }
+    const config = await stores.config.load();
+    await stores.config.save({
+      ...config,
+      ...(parsed.data.network
+        ? { bind: parsed.data.network.bind, port: parsed.data.network.port }
+        : {}),
+      ...(parsed.data.mcp ? { mcp: { ...config.mcp, enabled: parsed.data.mcp.enabled } } : {}),
+    });
+    return c.json(await settingsBody());
+  });
+
+  const loopDelay = monitorEventLoopDelay({ resolution: 20 });
+  loopDelay.enable();
+  let cpuSample = { at: process.hrtime.bigint(), usage: process.cpuUsage() };
+
+  app.get(`${API_PREFIX}/diagnostics/system`, async (c) => {
+    if (!hasScope(c.get("principal"), "diagnostics:read")) {
+      return deny(c);
+    }
+    const now = process.hrtime.bigint();
+    const usage = process.cpuUsage(cpuSample.usage);
+    const elapsedUs = Number(now - cpuSample.at) / 1000;
+    cpuSample = { at: now, usage: process.cpuUsage() };
+    const cpuPercent =
+      elapsedUs > 0 ? Math.round(((usage.user + usage.system) / elapsedUs) * 1000) / 10 : 0;
+    const memory = process.memoryUsage();
+    const config = await stores.config.load();
+    const live = options.network?.active() ?? { bind, port };
+    const runtime = bridge.primary();
+    const startedAt = options.network?.startedAt ?? new Date(Date.now() - process.uptime() * 1000);
+    const body: SystemDiagnosticsResponse = {
+      now: new Date().toISOString(),
+      process: {
+        startedAt: startedAt.toISOString(),
+        uptimeSeconds: Math.round((Date.now() - startedAt.getTime()) / 1000),
+        pid: process.pid,
+        nodeVersion: process.version,
+        platform: process.platform,
+        arch: process.arch,
+        memory: { rss: memory.rss, heapUsed: memory.heapUsed, heapTotal: memory.heapTotal },
+        cpuPercent,
+        eventLoopLagMs: Math.round((loopDelay.mean / 1e6) * 10) / 10,
+      },
+      server: {
+        version,
+        distribution: options.distribution ?? mode,
+        bind: live.bind,
+        port: live.port,
+        loopbackOnly: isLoopbackBind(live.bind),
+        webSocketClients: options.webSocketClients?.() ?? 0,
+        mcpEnabled: config.mcp?.enabled !== false,
+      },
+      ...(runtime
+        ? {
+            connection: {
+              id: runtime.config.id,
+              name: runtime.config.name,
+              host: runtime.config.host,
+              port: runtime.config.port,
+              tlsPinned: Boolean(runtime.config.tls?.fingerprintSha256),
+            },
+          }
+        : {}),
+    };
+    loopDelay.reset();
+    return c.json(body);
+  });
+
+  app.get(`${API_PREFIX}/diagnostics/logs`, (c) => {
+    if (!hasScope(c.get("principal"), "diagnostics:read")) {
+      return deny(c);
+    }
+    const level = c.req.query("level");
+    const minLevel = level === "error" || level === "warn" ? level : "info";
+    const limit = Math.min(Math.max(Number(c.req.query("limit") ?? 200) || 200, 1), 500);
+    const body: DiagnosticsLogsResponse = {
+      items: options.logs?.list({ limit, minLevel }) ?? [],
+      counts: options.logs?.counts() ?? { error: 0, warn: 0, info: 0 },
+    };
+    return c.json(body);
+  });
+
+  app.post(`${API_PREFIX}/settings/network/apply`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    if (!options.network) {
+      return c.json(
+        { error: { code: "WriteRejectedError", message: "This host cannot rebind at runtime" } },
+        400,
+      );
+    }
+    const config = await stores.config.load();
+    const target = { bind: config.bind ?? bind, port: config.port ?? port };
+    const network = options.network;
+    // Respond first: the rebind drops this very connection.
+    setTimeout(() => {
+      void network.apply(target.bind, target.port).catch(() => undefined);
+    }, 250);
+    return c.json({ ok: true, bind: target.bind, port: target.port });
+  });
+
   app.get(`${API_PREFIX}/connections`, async (c) => {
     if (!hasScope(c.get("principal"), "admin")) {
       return deny(c);
@@ -921,6 +1377,26 @@ await gira.devices.setCapability(devices[0].id, "brightness", 50);`,
     }
   });
 
+  app.post(`${API_PREFIX}/connections/reconnect`, async (c) => {
+    if (!hasScope(c.get("principal"), "admin")) {
+      return deny(c);
+    }
+    const runtime = bridge.primary();
+    if (!runtime) {
+      return c.json(
+        { error: { code: "ConnectionError", message: "No connection configured" } },
+        404,
+      );
+    }
+    try {
+      await runtime.connect();
+      return c.json({ ok: true, status: runtime.status });
+    } catch (error) {
+      const config = runtime.config;
+      return c.json(await connectionFaultBody(error, config.host, config.port), 400);
+    }
+  });
+
   app.put(`${API_PREFIX}/connections`, async (c) => {
     if (!hasScope(c.get("principal"), "admin")) {
       return deny(c);
@@ -948,8 +1424,6 @@ await gira.devices.setCapability(devices[0].id, "brightness", 50);`,
       ...config,
       connections: next,
       primaryId: parsed.data.primary || !config.primaryId ? id : config.primaryId,
-      bind,
-      port,
     });
     try {
       const runtime = await bridge.upsert(
@@ -1000,8 +1474,6 @@ await gira.devices.setCapability(devices[0].id, "brightness", 50);`,
       ...config,
       connections: remaining,
       primaryId,
-      bind,
-      port,
     });
     return c.json({ ok: true });
   });
@@ -1129,6 +1601,14 @@ export function toWsEvent(
       });
     }
     return events;
+  }
+  if (event.type === "visibility") {
+    return [
+      {
+        type: "device-visibility",
+        payload: { id: String(event.id), excluded: Boolean(event.excluded) },
+      },
+    ];
   }
   if (event.type === "project") {
     const project = event.project as { projectId?: string } | undefined;

@@ -1,209 +1,193 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import type { RoomDto, StatusResponse } from "@gira-hs/api-contract";
-  import { api } from "$lib/api";
+  import { page } from "$app/state";
+  import { connection, labelFor } from "$lib/connection.svelte";
+  import DeviceHistory from "$lib/DeviceHistory.svelte";
+  import { openDeviceMenu } from "$lib/contextMenu.svelte";
+  import { findDevice, home, pendingKey, roomName, setCapability, setDeviceHidden, watchHome } from "$lib/home.svelte";
   import {
     capabilityLabel,
+    capabilityOf,
     capabilityValue,
+    categoryOf,
+    CATEGORY_LABELS,
     formatCapabilityValue,
+    formatTemp,
     isActive,
+    isOn,
     numericValue,
-    patchState,
+    stateText,
+    temperatureOf,
     type DeviceCapability,
-    type DeviceDetail,
   } from "$lib/deviceState";
-  import { connectEvents } from "$lib/ws";
+  import DeviceIcon from "$lib/DeviceIcon.svelte";
 
-  let device = $state<DeviceDetail | null>(null);
-  let rooms = $state<RoomDto[]>([]);
-  let status = $state<StatusResponse["status"]>("disconnected");
-  let error = $state("");
-  let loaded = $state(false);
-  let writing = $state("");
-  let writingValue = $state<string | number | boolean | null>(null);
+  const id = $derived(decodeURIComponent(page.params.id ?? ""));
+  const device = $derived(findDevice(id));
+  const hidden = $derived(Boolean(device?.hidden));
+  const category = $derived(device ? categoryOf(device) : "other");
+  const offline = $derived(connection.status !== "ready" || hidden);
+  const rooms = $derived((device?.roomIds ?? []).filter((roomId) => home.rooms.some((room) => room.id === roomId)));
 
-  async function load() {
-    const id = decodeURIComponent(window.location.pathname.split("/").filter(Boolean).pop() ?? "");
-    try {
-      const [deviceValue, roomValues, statusValue] = await Promise.all([
-        api<DeviceDetail>(`/api/v1/devices/${encodeURIComponent(id)}`),
-        api<RoomDto[]>("/api/v1/rooms"),
-        api<StatusResponse>("/api/v1/status"),
-      ]);
-      device = deviceValue;
-      rooms = roomValues;
-      status = statusValue.status;
-    } catch (err) {
-      error = err instanceof Error ? err.message : "Device could not be loaded";
-    } finally {
-      loaded = true;
-    }
+  const power = $derived(device ? capabilityOf(device, "on", "binary") : undefined);
+  const brightness = $derived(device ? capabilityOf(device, "brightness") : undefined);
+  const position = $derived(device ? capabilityOf(device, "position") : undefined);
+  const stopCap = $derived(device ? capabilityOf(device, "tilt") : undefined);
+  const target = $derived(device ? capabilityOf(device, "target_temperature") : undefined);
+  const primaryIds = $derived(new Set([power, brightness, position, stopCap, target].filter(Boolean).map((cap) => cap!.id)));
+  const others = $derived((device?.capabilities ?? []).filter((cap) => cap.kind !== "momentary" && cap.kind !== "tilt" && (!primaryIds.has(cap.id) || !cap.writable)));
+
+  const busy = (cap?: DeviceCapability) => Boolean(device && cap && home.pending[pendingKey(device.id, cap.id)]);
+  const value = (cap: DeviceCapability) => (device ? capabilityValue(cap, device.state) : undefined);
+
+  let brightnessDraft = $state<number | null>(null);
+  const brightnessValue = $derived(brightnessDraft ?? (brightness ? numericValue(value(brightness)) : 0));
+  const targetValue = $derived(target ? numericValue(value(target), 20) : 20);
+
+  function write(cap: DeviceCapability | undefined, next: number) {
+    if (device && cap) void setCapability(device, cap, next);
   }
 
-  async function write(capability: DeviceCapability, value: string | number | boolean) {
-    if (!device) return;
-    error = "";
-    writing = capability.id;
-    writingValue = value;
-    try {
-      await api(`/api/v1/devices/${encodeURIComponent(device.id)}/capabilities/${encodeURIComponent(capability.id)}`, {
-        method: "PUT",
-        body: JSON.stringify({ value }),
-      });
-      if (capability.ko) device = patchState(device, capability.id, Number(value));
-    } catch (err) {
-      error = err instanceof Error ? err.message : "Write failed";
-    } finally {
-      writing = "";
-      writingValue = null;
-    }
+  function stepTarget(delta: number) {
+    write(target, Math.min(35, Math.max(5, Math.round((targetValue + delta) * 2) / 2)));
   }
 
-  function writeFromInput(capability: DeviceCapability, event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    void write(capability, Number(input.value));
-  }
-
-  function roomName(roomId: string): string {
-    return rooms.find((room) => room.id === roomId)?.name ?? roomId;
-  }
-
-  onMount(() => {
-    void load();
-    return connectEvents((event) => {
-      if (event.type === "connection") status = event.payload.status;
-      if (event.type === "capability" && device && event.payload.deviceId === device.id) {
-        device = patchState(device, event.payload.capability, event.payload.value);
-      }
-      if (event.type === "state" && device) {
-        device = patchState(device, event.payload.ko, event.payload.value);
-      }
-    });
-  });
+  onMount(() => watchHome());
 </script>
 
-{#if !loaded}
-  <div class="loading-block" role="status">
-    <span class="spinner lg" aria-hidden="true"></span>
-    <span>Loading device…</span>
-  </div>
-{:else if device}
-  <div class="page-heading">
+{#if !home.loaded}
+  <div class="loading-block" role="status"><span class="spinner lg" aria-hidden="true"></span></div>
+{:else if !device}
+  <div class="page-heading"><h1>Device not found</h1></div>
+  <a class="btn ghost" href="/devices">All devices</a>
+{:else}
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="/devices">Devices</a>
+    {#each rooms as roomId (roomId)}
+      <span>/</span><a href="/rooms?room={encodeURIComponent(roomId)}">{roomName(roomId)}</a>
+    {/each}
+  </nav>
+
+  <div class="device-head" oncontextmenu={(event) => openDeviceMenu(event, device.id)}>
+    <span class="device-head-icon" class:on={isOn(device) && category === "lights"}><DeviceIcon {device} size={24} /></span>
     <div>
       <h1>{device.name}</h1>
-      <p class="lead">{device.semanticType} · {device.templateId}</p>
+      <p class="muted">{CATEGORY_LABELS[category]} · {device.semanticType}</p>
     </div>
-    <span class="pill" data-live={status}>{status.replaceAll("_", " ")}</span>
+    <span class="spacer"></span>
+    {#if hidden}
+      <button class="btn compact" onclick={() => setDeviceHidden(device, false)}>Use again</button>
+    {:else}
+      <button class="btn ghost compact" onclick={() => setDeviceHidden(device, true)}>Hide device</button>
+    {/if}
   </div>
-  {#if status !== "ready"}
-    <p class="connection-warning">Controls are unavailable while the HomeServer is {status.replaceAll("_", " ")}.</p>
-  {/if}
-  {#if device.placements.length}
-    <div class="placement-list" aria-label="Rooms">
-      {#each device.placements as placement}
-        <a class="pill" href="/devices?room={encodeURIComponent(placement.roomId)}">
-          {placement.label || roomName(placement.roomId)}
-        </a>
-      {/each}
+
+  {#if hidden}
+    <div class="banner" data-tone="warn">
+      <p class="banner-text">This device is hidden. It is not shown in Home, Rooms or HomeKit and cannot be switched.</p>
     </div>
-  {/if}
-  {#if error}<p class="error">{error}</p>{/if}
-  <div class="grid capability-grid">
-    {#each device.capabilities as capability}
-      {@const value = capabilityValue(capability, device.state)}
-      <section class="card capability-card" aria-busy={writing === capability.id}>
-        <div class="card-heading">
-          <div>
-            <h3>{capabilityLabel(capability.kind)}</h3>
-            <p class="muted">{capability.slot ?? capability.id}</p>
-          </div>
-          <strong class="capability-value">{formatCapabilityValue(capability.kind, value)}</strong>
+  {:else if offline}<p class="note warn">{labelFor(connection.status, true)}. Controls are paused.</p>{/if}
+  {#if home.writeError}<p class="error">{home.writeError}</p>{/if}
+
+  <div class="detail-grid">
+    <div class="detail-main">
+      <section class="card hero-control">
+        <div class="hero-state">
+          <span class="hero-label">{category === "climate" ? "Current" : "State"}</span>
+          <span class="hero-value">{category === "climate" ? formatTemp(temperatureOf(device)) : stateText(device)}</span>
         </div>
-        {#if capability.writable && (capability.kind === "on" || capability.kind === "binary")}
-          <div class="segmented-control" aria-label="{capabilityLabel(capability.kind)} control">
-            <button
-              class="btn ghost"
-              class:active-control={isActive(value)}
-              class:loading={writing === capability.id && writingValue === 1}
-              disabled={Boolean(writing) || status !== "ready"}
-              aria-pressed={isActive(value)}
-              type="button"
-              onclick={() => write(capability, 1)}
-            >On</button>
-            <button
-              class="btn ghost"
-              class:active-control={!isActive(value)}
-              class:loading={writing === capability.id && writingValue === 0}
-              disabled={Boolean(writing) || status !== "ready"}
-              aria-pressed={!isActive(value)}
-              type="button"
-              onclick={() => write(capability, 0)}
-            >Off</button>
+
+        {#if category === "lights" && (power?.writable || brightness?.writable)}
+          <div class="hero-actions">
+            <button class="btn lg" class:ghost={!isOn(device)} class:loading={busy(power)} disabled={offline} onclick={() => (power?.writable ? write(power, isOn(device) ? 0 : 1) : write(brightness, isOn(device) ? 0 : 100))}>
+              {isOn(device) ? "Turn off" : "Turn on"}
+            </button>
           </div>
-        {:else if capability.writable && capability.kind === "position"}
-          <div class="segmented-control" aria-label="Blind direction">
-            <button
-              class="btn ghost"
-              class:active-control={value !== undefined && !isActive(value)}
-              class:loading={writing === capability.id && writingValue === 0}
-              disabled={Boolean(writing) || status !== "ready"}
-              aria-pressed={value !== undefined && !isActive(value)}
-              type="button"
-              onclick={() => write(capability, 0)}
-            >Up</button>
-            <button
-              class="btn ghost"
-              class:active-control={value !== undefined && isActive(value)}
-              class:loading={writing === capability.id && writingValue === 1}
-              disabled={Boolean(writing) || status !== "ready"}
-              aria-pressed={value !== undefined && isActive(value)}
-              type="button"
-              onclick={() => write(capability, 1)}
-            >Down</button>
+          {#if brightness?.writable}
+            <label class="hero-slider">
+              <span>Brightness <strong>{brightnessValue} %</strong></span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={brightnessValue}
+                style={`--fill-pct: ${brightnessValue}%`}
+                disabled={offline}
+                oninput={(event) => (brightnessDraft = Number((event.currentTarget as HTMLInputElement).value))}
+                onchange={() => {
+                  if (brightnessDraft !== null) write(brightness, brightnessDraft);
+                  brightnessDraft = null;
+                }}
+              />
+            </label>
+          {/if}
+        {:else if category === "shading" && position?.writable}
+          <div class="hero-actions">
+            <button class="btn lg ghost" class:active-control={value(position) !== undefined && !isActive(value(position))} disabled={offline} onclick={() => write(position, 0)}>Up</button>
+            {#if stopCap?.writable}<button class="btn lg ghost" disabled={offline} class:loading={busy(stopCap)} onclick={() => write(stopCap, 1)}>Stop</button>{/if}
+            <button class="btn lg ghost" class:active-control={isActive(value(position))} disabled={offline} onclick={() => write(position, 1)}>Down</button>
           </div>
-        {:else if capability.writable && capability.kind === "tilt"}
-          <button
-            class="btn"
-            class:loading={writing === capability.id}
-            disabled={Boolean(writing) || status !== "ready"}
-            type="button"
-            onclick={() => write(capability, 1)}
-          >Stop</button>
-        {:else if capability.writable && capability.kind === "brightness"}
-          <label class="range-control">
-            <span class="sr-only">{capabilityLabel(capability.kind)}</span>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              step="1"
-              value={numericValue(value)}
-              disabled={Boolean(writing) || status !== "ready"}
-              onchange={(event) => writeFromInput(capability, event)}
-            />
-            <span class="range-limits"><span>0</span><span>100</span></span>
-          </label>
-        {:else if capability.writable && capability.kind === "target_temperature"}
-          <label class="field compact-field">
-            <span>Set temperature</span>
-            <input
-              type="number"
-              min="5"
-              max="35"
-              step="0.5"
-              value={numericValue(value, 20)}
-              disabled={Boolean(writing) || status !== "ready"}
-              onchange={(event) => writeFromInput(capability, event)}
-            />
-          </label>
-        {:else if capability.writable}
-          <p class="muted">This capability cannot yet be controlled from the web interface.</p>
-        {:else}
-          <span class="read-only-label">Read only</span>
+        {:else if category === "climate" && target?.writable}
+          <div class="hero-stepper">
+            <span class="hero-label">Target</span>
+            <div class="stepper">
+              <button type="button" class="btn ghost lg" aria-label="Lower" disabled={offline} onclick={() => stepTarget(-0.5)}>−</button>
+              <strong>{formatTemp(targetValue)}</strong>
+              <button type="button" class="btn ghost lg" aria-label="Raise" disabled={offline} onclick={() => stepTarget(0.5)}>+</button>
+            </div>
+          </div>
         {/if}
       </section>
-    {/each}
+
+      {#if others.length}
+        <section class="card list-card">
+          <h2 class="card-title">Values</h2>
+          <ul class="kv-rows">
+            {#each others as cap (cap.id)}
+              <li>
+                <span>{capabilityLabel(cap.kind)}</span>
+                <strong>{formatCapabilityValue(cap.kind, value(cap))}</strong>
+                {#if cap.writable && (cap.kind === "on" || cap.kind === "binary")}
+                  <label class="switch"><input type="checkbox" checked={isActive(value(cap))} disabled={offline} onchange={() => write(cap, isActive(value(cap)) ? 0 : 1)} aria-label={capabilityLabel(cap.kind)} /><span></span></label>
+                {:else if cap.writable && cap.kind === "scene_recall"}
+                  <button class="btn ghost compact" disabled={offline} class:loading={busy(cap)} onclick={() => write(cap, 1)}>Trigger</button>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+
+      <DeviceHistory {device} />
+    </div>
+
+    <aside class="detail-side">
+      <section class="card list-card">
+        <h2 class="card-title">Details</h2>
+        <dl class="kv">
+          <div><dt>Type</dt><dd>{device.semanticType}</dd></div>
+          <div><dt>Template</dt><dd class="mono">{device.templateId}</dd></div>
+          <div><dt>Rooms</dt><dd>{rooms.map(roomName).join(", ") || "—"}</dd></div>
+          <div><dt>ID</dt><dd class="mono">{device.id}</dd></div>
+        </dl>
+      </section>
+      <section class="card list-card">
+        <h2 class="card-title">Datapoints</h2>
+        <table class="mini-table">
+          <thead><tr><th>Slot</th><th>KO</th><th>Value</th><th></th></tr></thead>
+          <tbody>
+            {#each device.capabilities as cap (cap.id)}
+              <tr>
+                <td>{cap.slot ?? cap.kind}</td>
+                <td class="mono">{cap.ko ?? "—"}</td>
+                <td class="mono">{value(cap) ?? "—"}</td>
+                <td class="muted">{cap.writable ? "RW" : "R"}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </section>
+    </aside>
   </div>
-{:else}
-  <p class="muted">Device not found.</p>
 {/if}

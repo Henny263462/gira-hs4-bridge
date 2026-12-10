@@ -7,6 +7,7 @@ import type { RuntimeEvent } from "@gira-hs/runtime";
 export class BridgeManager extends EventEmitter {
   private readonly runtimes = new Map<string, GiraRuntime>();
   primaryId: string | undefined;
+  private excluded = new Set<string>();
 
   constructor(private readonly logger: Logger) {
     super();
@@ -27,6 +28,18 @@ export class BridgeManager extends EventEmitter {
     return this.list()[0];
   }
 
+  /** Hide devices from every runtime (API, HomeKit, MCP, integrations). */
+  setExcluded(ids: Iterable<string>): void {
+    this.excluded = new Set(ids);
+    for (const runtime of this.runtimes.values()) {
+      runtime.setExcluded(this.excluded);
+    }
+  }
+
+  excludedIds(): string[] {
+    return [...this.excluded];
+  }
+
   async upsert(config: ConnectionConfig, primary = false): Promise<GiraRuntime> {
     const existing = this.runtimes.get(config.id);
     if (existing) {
@@ -36,6 +49,7 @@ export class BridgeManager extends EventEmitter {
     const runtime = new GiraRuntime(config, {
       logger: this.logger.child({ connection: config.id }),
     });
+    runtime.setExcluded(this.excluded);
     runtime.subscribe((event: RuntimeEvent) => this.emit("event", config.id, event));
     this.runtimes.set(config.id, runtime);
     if (primary || !this.primaryId) {

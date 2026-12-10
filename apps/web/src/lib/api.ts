@@ -41,12 +41,35 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   if (csrf) {
     headers.set("X-CSRF-Token", csrf);
   }
-  const response = await fetch(path, {
-    ...init,
-    headers,
-    credentials: "include",
-  });
-  const body = (await response.json()) as T & {
+  let response: Response;
+  try {
+    response = await fetch(path, { ...init, headers, credentials: "include" });
+  } catch {
+    throw new ApiError("Bridge server is not reachable. Check that it is running.", {
+      code: "NetworkError",
+    });
+  }
+  // Read text first: an empty body (204, a proxy error while the server restarts,
+  // a gateway page) must not surface as "Unexpected end of JSON input".
+  const text = await response.text();
+  let parsed: unknown = undefined;
+  if (text) {
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = undefined;
+    }
+  }
+  if (parsed === undefined && (!response.ok || text)) {
+    const restarting = [500, 502, 503, 504].includes(response.status) && !text;
+    throw new ApiError(
+      restarting
+        ? "Bridge server is restarting or not reachable. Try again in a moment."
+        : `Unexpected response from the server (HTTP ${response.status}).`,
+      { code: restarting ? "NetworkError" : "BadResponse" },
+    );
+  }
+  const body = (parsed ?? {}) as T & {
     error?: {
       message?: string;
       code?: string;

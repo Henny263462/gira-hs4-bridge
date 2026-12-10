@@ -23,6 +23,8 @@ catalog:
   homebridge: ^1.11.0
   selfsigned: ^5.5.0
   "@noble/hashes": ^1.8.0
+  uqr: 0.1.2
+  simple-icons: 16.36.0
 
 overrides:
   vite@*: "catalog:"
@@ -33,3 +35,7 @@ peerDependencyRules:
     - vite
   allowedVersions:
     vite: "*"
+
+allowBuilds:
+  diskusage: false
+  unix-dgram: false

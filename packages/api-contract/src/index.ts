@@ -8,6 +8,39 @@ export type HostDistribution = "standalone" | "homebridge" | "home-assistant" | 
 /** @deprecated Use HostDistribution. Kept as a compatible alias. */
 export type ProductHostMode = HostDistribution;
 
+/**
+ * server: owns the HomeServer connection. client: hosts its own web UI and
+ * forwards the device API to another bridge instance.
+ */
+export type InstanceMode = "server" | "client";
+
+export interface InstanceRemoteInfo {
+  ok: boolean;
+  distribution?: string;
+  version?: string;
+  deviceCount?: number;
+  status?: string;
+  admin?: boolean;
+  error?: string;
+}
+
+export interface InstanceResponse {
+  mode: InstanceMode;
+  distribution: HostDistribution;
+  /** Server address (client mode). */
+  remoteUrl?: string;
+  apiKeyConfigured: boolean;
+  /** platform: set in the Homebridge/Home Assistant/ioBroker config, read-only here. */
+  source: "platform" | "config";
+  remote?: InstanceRemoteInfo;
+}
+
+export interface InstanceWriteBody {
+  url: string;
+  /** Omit to keep the saved key. */
+  apiKey?: string;
+}
+
 export type IntegrationConnection = "embedded" | "api" | "none";
 
 export type IntegrationLifecycle = "active" | "inactive" | "available" | "coming_soon";
@@ -90,6 +123,7 @@ export interface AuthStatusResponse {
   distribution: HostDistribution;
   /** @deprecated Alias of distribution. */
   hostMode: ProductHostMode;
+  instanceMode: InstanceMode;
 }
 
 export interface LoginBody {
@@ -127,6 +161,7 @@ export interface IntegrationStatus {
 
 export interface HostResponse {
   distribution: HostDistribution;
+  instanceMode: InstanceMode;
   version: string;
   managementEnabled: boolean;
   integrations: IntegrationStatus[];
@@ -140,6 +175,84 @@ export interface StatusResponse {
   distribution: HostDistribution;
   /** @deprecated Alias of distribution. */
   hostMode: ProductHostMode;
+  instanceMode?: InstanceMode;
+  /** Last connect/runtime error of the primary connection, if any. */
+  lastError?: string;
+}
+
+export type NetworkValueSource = "option" | "env" | "config" | "default";
+
+export interface SettingsResponse {
+  network: {
+    /** Saved values (used on next start unless overridden). */
+    bind: string;
+    port: number;
+    /** Values the server is listening on right now. */
+    activeBind: string;
+    activePort: number;
+    sources: { bind: NetworkValueSource; port: NetworkValueSource };
+    /** IPv4 addresses of this machine, for building LAN URLs. */
+    lanAddresses: string[];
+    lastError?: string;
+  };
+  mcp: { enabled: boolean };
+  server: {
+    version: string;
+    distribution: HostDistribution;
+    startedAt: string;
+    nodeVersion: string;
+    platform: string;
+    dataDir?: string;
+  };
+}
+
+export interface SettingsWriteBody {
+  network?: { bind: string; port: number };
+  mcp?: { enabled: boolean };
+}
+
+export interface DiagnosticsLogEntry {
+  id: number;
+  time: string;
+  level: "error" | "warn" | "info";
+  message: string;
+  meta?: Record<string, unknown>;
+}
+
+export interface DiagnosticsLogsResponse {
+  items: DiagnosticsLogEntry[];
+  counts: Record<DiagnosticsLogEntry["level"], number>;
+}
+
+export interface SystemDiagnosticsResponse {
+  now: string;
+  process: {
+    startedAt: string;
+    uptimeSeconds: number;
+    pid: number;
+    nodeVersion: string;
+    platform: string;
+    arch: string;
+    memory: { rss: number; heapUsed: number; heapTotal: number };
+    cpuPercent: number;
+    eventLoopLagMs: number;
+  };
+  server: {
+    version: string;
+    distribution: HostDistribution;
+    bind: string;
+    port: number;
+    loopbackOnly: boolean;
+    webSocketClients: number;
+    mcpEnabled: boolean;
+  };
+  connection?: {
+    id: string;
+    name?: string;
+    host: string;
+    port: number;
+    tlsPinned: boolean;
+  };
 }
 
 export interface FloorDto {
@@ -162,6 +275,51 @@ export interface DeviceDto {
   semanticType: SemanticType;
   roomIds: string[];
   capabilities: DeviceCapabilityDto[];
+  /** True when the user hid the device; only present with ?include=excluded. */
+  excluded?: boolean;
+}
+
+export type ActivityKind = "state" | "measurement" | "command" | "connection";
+
+/** Who caused a change. "homeserver" = wall switch, logic or another client. */
+export type ActivityOrigin =
+  | "homeserver"
+  | "web"
+  | "api"
+  | "homekit"
+  | "homebridge"
+  | "iobroker"
+  | "home-assistant"
+  | "mcp"
+  | "bridge";
+
+export interface ActivityEntry {
+  id: number;
+  at: string;
+  kind: ActivityKind;
+  deviceId?: string;
+  deviceName?: string;
+  roomIds?: string[];
+  capability?: string;
+  capabilityKind?: string;
+  value?: string | number | boolean;
+  previous?: string | number | boolean;
+  origin?: ActivityOrigin;
+  /** API key name or similar, for origin "api". */
+  originLabel?: string;
+  /** Connection status for kind "connection". */
+  status?: string;
+}
+
+export interface ActivityResponse {
+  items: ActivityEntry[];
+  /** Entries matching all filters. */
+  total: number;
+  /** Matches per kind, ignoring the kind filter (for filter chips). */
+  counts: Record<ActivityKind, number>;
+  histogram: { start: string; bucketMs: number; values: number[] };
+  retentionHours: number;
+  recordingSince?: string;
 }
 
 export interface DeviceStateDto {
@@ -273,7 +431,9 @@ export type WsEvent =
         connection: IntegrationConnection;
       };
     }
-  | { type: "api-key"; payload: { action: "created" | "revoked" | "updated"; id: string } };
+  | { type: "api-key"; payload: { action: "created" | "revoked" | "updated"; id: string } }
+  | { type: "activity"; payload: ActivityEntry }
+  | { type: "device-visibility"; payload: { id: string; excluded: boolean } };
 
 export interface CapabilityWriteBody {
   value: string | number | boolean;

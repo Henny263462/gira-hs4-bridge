@@ -1,0 +1,116 @@
+{
+  "common": {
+    "name": "gira-hs",
+    "version": "0.1.0",
+    "news": {
+      "0.1.0": {
+        "en": "First release: devices as states, built-in web UI, server and client mode",
+        "de": "Erste Version: Geräte als Datenpunkte, eingebaute Weboberfläche, Server- und Client-Modus"
+      }
+    },
+    "titleLang": {
+      "en": "Gira HomeServer",
+      "de": "Gira HomeServer"
+    },
+    "desc": {
+      "en": "Gira HomeServer 4 via QuadClient. Includes the Gira Bridge web UI. Runs as server (talks to the HomeServer) or as client of another Gira Bridge.",
+      "de": "Gira HomeServer 4 über den QuadClient. Mit eingebauter Gira-Bridge-Oberfläche. Läuft als Server (spricht mit dem HomeServer) oder als Client einer anderen Gira Bridge."
+    },
+    "authors": ["Gira HS Bridge contributors"],
+    "keywords": ["gira", "homeserver", "knx", "quadclient"],
+    "license": "MIT",
+    "platform": "Javascript/Node.js",
+    "icon": "gira-hs.svg",
+    "loglevel": "info",
+    "tier": 2,
+    "mode": "daemon",
+    "type": "iot-systems",
+    "compact": false,
+    "connectionType": "local",
+    "dataSource": "push",
+    "enabled": true,
+    "adminUI": {
+      "config": "json"
+    },
+    "localLinks": {
+      "_default": {
+        "link": "http://%ip%:%webPort%",
+        "intro": true,
+        "name": {
+          "en": "Gira Bridge",
+          "de": "Gira Bridge"
+        },
+        "color": "#1f6feb"
+      }
+    },
+    "dependencies": [
+      {
+        "js-controller": ">=5.0.19"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "admin": ">=7.0.0"
+      }
+    ]
+  },
+  "native": {
+    "mode": "server",
+    "webPort": 8787,
+    "bind": "0.0.0.0",
+    "serverUrl": "",
+    "serverApiKey": ""
+  },
+  "protectedNative": ["serverApiKey"],
+  "encryptedNative": ["serverApiKey"],
+  "objects": [],
+  "instanceObjects": [
+    {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": "Information"
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.connection",
+      "type": "state",
+      "common": {
+        "role": "indicator.connected",
+        "name": "Devices available",
+        "type": "boolean",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.mode",
+      "type": "state",
+      "common": {
+        "role": "text",
+        "name": "Instance mode (server or client)",
+        "type": "string",
+        "read": true,
+        "write": false,
+        "def": "server"
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.webUrl",
+      "type": "state",
+      "common": {
+        "role": "url",
+        "name": "Web UI",
+        "type": "string",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    }
+  ]
+}

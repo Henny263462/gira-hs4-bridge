@@ -36,7 +36,16 @@ export type RuntimeEvent =
       generation?: number;
     }
   | { type: "ready" }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  | {
+      type: "write";
+      deviceId: string;
+      capabilityId: string;
+      kind: string;
+      value: string | number | boolean;
+      origin?: string;
+      originLabel?: string;
+    };
 
 const MIN_BACKOFF_MS = 3_000;
 const MAX_BACKOFF_MS = 30_000;
@@ -61,6 +70,8 @@ export class GiraRuntime extends EventEmitter {
   homeserverVersion: string | undefined;
   scanGeneration = 0;
   private readonly values = new Map<string, KoValue>();
+  /** Devices the user hid. They vanish from `devices` and cannot be written. */
+  private excluded = new Set<string>();
   private pendingScan = new Map<string, KoValue>();
   private scanningGeneration: number | undefined;
   private client: QcClient | undefined;
@@ -90,8 +101,23 @@ export class GiraRuntime extends EventEmitter {
     return this.project?.rooms ?? [];
   }
 
+  /** Visible devices: everything integrations, the API and HomeKit may use. */
   get devices(): Device[] {
+    const all = this.project?.devices ?? [];
+    return this.excluded.size ? all.filter((device) => !this.excluded.has(device.id)) : all;
+  }
+
+  /** All devices including the ones the user hid. */
+  get allDevices(): Device[] {
     return this.project?.devices ?? [];
+  }
+
+  setExcluded(ids: Iterable<string>): void {
+    this.excluded = new Set(ids);
+  }
+
+  isExcluded(deviceId: string): boolean {
+    return this.excluded.has(deviceId);
   }
 
   get deviceDefinitions(): Device[] {
@@ -139,6 +165,7 @@ export class GiraRuntime extends EventEmitter {
     deviceId: string,
     capabilityId: string,
     value: string | number | boolean,
+    origin?: { origin?: string; label?: string },
   ): Promise<void> {
     if (this.status !== "ready" || !this.client) {
       throw new ConnectionError("Runtime is not ready");
@@ -160,6 +187,15 @@ export class GiraRuntime extends EventEmitter {
     }
     const encoded = encodeCapabilityValue(capability, value);
     this.client.writeKo(ko, encoded);
+    this.emitRuntime({
+      type: "write",
+      deviceId,
+      capabilityId: capability.id,
+      kind: capability.kind,
+      value,
+      origin: origin?.origin,
+      originLabel: origin?.label,
+    });
   }
 
   async rescan(): Promise<void> {

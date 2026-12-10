@@ -4,6 +4,7 @@ import type {
   IntegrationConnection,
   IntegrationLifecycle,
   IntegrationStatus,
+  InstanceMode,
 } from "@gira-hs/api-contract";
 
 export interface EmbeddedIntegration {
@@ -39,16 +40,17 @@ interface CatalogItem {
 
 const CATALOG: CatalogItem[] = [
   { id: "homekit", name: "HomeKit", standaloneOnly: true },
-  { id: "homebridge", name: "Homebridge", hideIn: ["home-assistant", "iobroker"] },
-  { id: "home-assistant", name: "Home Assistant", comingSoon: true },
-  { id: "iobroker", name: "ioBroker", comingSoon: true },
+  // Every distribution in server mode can serve the other platforms over the API.
+  { id: "homebridge", name: "Homebridge" },
+  { id: "home-assistant", name: "Home Assistant" },
+  { id: "iobroker", name: "ioBroker" },
 ];
 
 function displayName(id: string, fallback?: string): string {
   return fallback ?? CATALOG.find((item) => item.id === id)?.name ?? id;
 }
 
-function detailFor(item: IntegrationStatus, distribution: HostDistribution): string {
+function detailFor(item: IntegrationStatus): string {
   if (item.status === "coming_soon") {
     return "Same API contract, auth model, device model, and web UI. Coming soon.";
   }
@@ -60,10 +62,23 @@ function detailFor(item: IntegrationStatus, distribution: HostDistribution): str
     if (item.id === "homekit") {
       return `Active. Standalone HomeKit bridge${version}.`;
     }
+    if (item.id === "iobroker") {
+      return `Active. Running inside ioBroker as adapter${version}; devices are mirrored as states.`;
+    }
+    if (item.id === "home-assistant") {
+      return `Active. Running as Home Assistant add-on${version}.`;
+    }
     return `Active. Embedded${version}.`;
   }
-  if (item.id === "homebridge" && distribution === "standalone") {
-    return "External connection supported. Point homebridge-gira-hs at this API with an API key.";
+  if (item.connection === "api" && item.status === "available") {
+    switch (item.id) {
+      case "homebridge":
+        return "Install homebridge-gira-hs in client mode and point it at this bridge with an API key.";
+      case "iobroker":
+        return "Install the gira-hs adapter in client mode and point it at this bridge with an API key.";
+      case "home-assistant":
+        return "Install the add-on in client mode, or add the Gira HomeServer integration with an API key.";
+    }
   }
   if (item.connection === "api") {
     return "Connected over the public API.";
@@ -118,7 +133,7 @@ export class IntegrationRegistry {
         version: registered.version,
         detail: "",
       };
-      item.detail = detailFor(item, this.distribution);
+      item.detail = detailFor(item);
       items.push(item);
     }
     for (const catalog of CATALOG) {
@@ -131,23 +146,16 @@ export class IntegrationRegistry {
       if (catalog.hideIn?.includes(this.distribution)) {
         continue;
       }
-      const status: IntegrationLifecycle = catalog.comingSoon
-        ? "coming_soon"
-        : catalog.id === "homebridge" && this.distribution === "standalone"
-          ? "available"
-          : "available";
+      const status: IntegrationLifecycle = catalog.comingSoon ? "coming_soon" : "available";
       const item: IntegrationStatus = {
         id: catalog.id,
         name: catalog.name,
-        connection: catalog.comingSoon
-          ? "none"
-          : catalog.id === "homebridge" && this.distribution === "standalone"
-            ? "api"
-            : "none",
+        // Every platform plugin can use this bridge as its server over the API.
+        connection: catalog.comingSoon || catalog.standaloneOnly ? "none" : "api",
         status,
         detail: "",
       };
-      item.detail = detailFor(item, this.distribution);
+      item.detail = detailFor(item);
       items.push(item);
     }
     return items;
@@ -172,17 +180,19 @@ export function buildHostResponse(input: {
   version: string;
   managementEnabled: boolean;
   registry: IntegrationRegistry;
+  instanceMode?: InstanceMode;
 }): HostResponse {
   const integrations = input.registry.list();
   return {
     distribution: input.distribution,
+    instanceMode: input.instanceMode ?? "server",
     version: input.version,
     managementEnabled: input.managementEnabled,
     integrations,
     capabilities: {
       api: input.managementEnabled,
       websocket: input.managementEnabled,
-      mcp: input.managementEnabled,
+      mcp: input.managementEnabled && input.instanceMode !== "client",
       apiKeys: input.managementEnabled,
       homekit:
         input.distribution === "standalone" && integrations.some((item) => item.id === "homekit"),

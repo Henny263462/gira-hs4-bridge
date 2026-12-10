@@ -66,8 +66,34 @@ export class QcClient extends EventEmitter {
       this.socket = socket;
 
       const onUpgradeError = (response: IncomingMessage): void => {
-        if (response.statusCode === 401 || response.statusCode === 403) {
-          fail(new AuthenticationError(`WebSocket upgrade HTTP ${response.statusCode}`));
+        response.resume();
+        if (response.statusCode === 401) {
+          fail(
+            new AuthenticationError(
+              "WebSocket upgrade HTTP 401: HomeServer rejected username or password",
+            ),
+          );
+          return;
+        }
+        if (response.statusCode === 403) {
+          // HS 4.13 answers 403 before checking credentials when the QC user is
+          // locked, lacks QuadClient rights, or the client IP is blocked after
+          // repeated failed logins.
+          fail(
+            new AuthenticationError(
+              "WebSocket upgrade HTTP 403: HomeServer refused access (wrong credentials, user without QuadClient rights, or this IP is blocked after failed logins)",
+            ),
+          );
+          return;
+        }
+        if (response.statusCode === 503) {
+          const retryAfter = Number(response.headers["retry-after"]);
+          fail(
+            new ConnectionError(
+              `WebSocket upgrade HTTP 503: HomeServer is throttling connections${Number.isFinite(retryAfter) ? ` (retry after ${retryAfter}s)` : ""}`,
+              { retryable: true },
+            ),
+          );
           return;
         }
         fail(new ConnectionError(`WebSocket upgrade HTTP ${response.statusCode ?? 0}`));

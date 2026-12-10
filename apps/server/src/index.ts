@@ -1,10 +1,19 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { EmbeddedBridgeSource } from "@gira-hs/integration-sdk";
 import { HomeKitBridge } from "@gira-hs/homekit";
 import { createLogger } from "@gira-hs/model";
-import { generateBridgeUsername, generateHomeKitPin, GiraProductHost } from "@gira-hs/product-host";
+import {
+  generateBridgeUsername,
+  generateHomeKitPin,
+  GiraProductHost,
+  PlatformBridgeSource,
+  teeLogger,
+  type InstanceMode,
+} from "@gira-hs/product-host";
+import type { GiraProductHostOptions } from "@gira-hs/product-host";
+
+type HostDistribution = NonNullable<GiraProductHostOptions["distribution"]>;
 
 export interface ServerOptions {
   dataDir?: string;
@@ -12,6 +21,26 @@ export interface ServerOptions {
   port?: number;
   webDir?: string;
   devOrigin?: string;
+  /** server (default) or client of another bridge instance. Env: GIRA_HS_MODE. */
+  mode?: InstanceMode;
+  /** Client mode target. Env: GIRA_HS_SERVER_URL, GIRA_HS_SERVER_API_KEY. */
+  remote?: { url?: string; apiKey?: string };
+  /** Which package runs this server. Env: GIRA_HS_DISTRIBUTION (e.g. home-assistant). */
+  distribution?: HostDistribution;
+  /** Standalone HomeKit bridge. Defaults to on for the standalone distribution only. */
+  homekit?: boolean;
+}
+
+const DISTRIBUTIONS: HostDistribution[] = [
+  "standalone",
+  "homebridge",
+  "home-assistant",
+  "iobroker",
+];
+
+function envDistribution(): HostDistribution | undefined {
+  const value = process.env.GIRA_HS_DISTRIBUTION as HostDistribution | undefined;
+  return value && DISTRIBUTIONS.includes(value) ? value : undefined;
 }
 
 function packageVersion(here: string): string {
@@ -42,10 +71,18 @@ export async function startServer(
   const here = dirname(fileURLToPath(import.meta.url));
   const defaultWeb = join(here, "../../web/build");
   const version = packageVersion(here);
+  const distribution = options.distribution ?? envDistribution() ?? "standalone";
+  const mode: InstanceMode =
+    (options.mode ?? process.env.GIRA_HS_MODE) === "client" ? "client" : "server";
+  const withHomeKit =
+    options.homekit ??
+    (process.env.GIRA_HS_HOMEKIT === "0" ? false : distribution === "standalone");
   const host = new GiraProductHost({
     dataDir: options.dataDir ?? defaultDataDir(here),
-    bind: options.bind ?? process.env.GIRA_HS_BIND ?? "127.0.0.1",
-    port: options.port ?? Number(process.env.GIRA_HS_HTTP_PORT ?? 8787),
+    // Left undefined unless given explicitly: the host then resolves
+    // GIRA_HS_BIND / GIRA_HS_HTTP_PORT, then the saved settings, then defaults.
+    bind: options.bind,
+    port: options.port,
     webDir:
       options.webDir ??
       process.env.GIRA_HS_WEB_DIR ??
@@ -54,20 +91,36 @@ export async function startServer(
       options.devOrigin ??
       process.env.GIRA_HS_DEV_ORIGIN ??
       (process.env.NODE_ENV === "production" ? undefined : "http://localhost:5173"),
-    distribution: "standalone",
+    distribution,
+    instanceMode: mode,
+    remote: options.remote ?? {
+      url: process.env.GIRA_HS_SERVER_URL || undefined,
+      apiKey: process.env.GIRA_HS_SERVER_API_KEY || undefined,
+    },
     version,
-    embeddedIntegrations: [{ id: "homekit", version }],
+    embeddedIntegrations: withHomeKit ? [{ id: "homekit", version }] : [],
     logger: createLogger({ name: "gira-hs-server" }),
   });
-  const source = new EmbeddedBridgeSource({
-    getRuntime: () => host.primary(),
-    subscribe: (listener) =>
-      host.subscribe((_id, event) => listener(event as Parameters<typeof listener>[0])),
-  });
+  if (withHomeKit) {
+    registerHomeKit(host, version);
+  }
+  const started = await host.start();
+  return {
+    port: started.port,
+    close: () => host.stop(),
+    host,
+  };
+}
+
+function registerHomeKit(host: GiraProductHost, version: string): void {
+  // Works in both modes: local runtime as server, bridge server as client.
+  const source = new PlatformBridgeSource(host, "homekit");
   const homekit = new HomeKitBridge({
     source,
     persistDir: join(host.dataDir, "homekit"),
-    logger: createLogger({ name: "gira-hs-homekit" }),
+    logger: teeLogger(createLogger({ name: "gira-hs-homekit" }), host.logs, {
+      source: "homekit",
+    }),
     publish: process.env.VITEST !== "true" && process.env.GIRA_HS_HOMEKIT !== "0",
     getConfig: async () => {
       const config = await host.stores.config.load();
@@ -111,15 +164,15 @@ export async function startServer(
     name: "HomeKit",
     version,
     connection: "embedded",
-    start: () => homekit.start(),
-    stop: () => homekit.stop(),
+    start: async () => {
+      await source.start();
+      await homekit.start();
+    },
+    stop: async () => {
+      await homekit.stop();
+      await source.stop();
+    },
   });
-  const started = await host.start();
-  return {
-    port: started.port,
-    close: () => host.stop(),
-    host,
-  };
 }
 
 const isMain = Boolean(process.argv[1]) && fileURLToPath(import.meta.url) === process.argv[1];

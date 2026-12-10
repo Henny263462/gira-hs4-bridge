@@ -13,7 +13,10 @@ describe("integration registry", () => {
       version: "0.2.0",
     });
     expect(listed.find((item) => item.id === "homekit")).toBeUndefined();
-    expect(listed.find((item) => item.id === "home-assistant")?.status).toBe("coming_soon");
+    expect(listed.find((item) => item.id === "home-assistant")).toMatchObject({
+      connection: "api",
+      status: "available",
+    });
 
     const standalone = new IntegrationRegistry("standalone", [{ id: "homekit", version: "0.1.0" }]);
     const items = standalone.list();

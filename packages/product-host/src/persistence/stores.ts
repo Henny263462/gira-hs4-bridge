@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ConnectionConfig, TlsConfig } from "@gira-hs/model";
 import type { ApiKeyScope, HomeKitAdvertiser } from "@gira-hs/api-contract";
-import { writeAtomicFile } from "./atomic.ts";
+import { isTransientFsError, writeAtomicFile } from "./atomic.ts";
 
 export const CURRENT_SCHEMA_VERSION = 2;
 
@@ -38,6 +38,10 @@ export interface PublicConfig {
   port: number;
   homekit?: HomeKitPublicConfig;
   mcp?: McpPublicConfig;
+  /** Device ids the user hid from the bridge. */
+  excludedDevices?: string[];
+  /** Client mode: the server instance this host forwards to. */
+  instance?: { remoteUrl?: string };
 }
 
 export interface HomeKitSecrets {
@@ -51,6 +55,8 @@ export interface SecretMap {
   serviceTokens: Record<string, string>;
   apiKeyHashes: Record<string, string>;
   homekit?: HomeKitSecrets;
+  /** Client mode: API key for the server instance. */
+  remoteApiKey?: string;
 }
 
 export interface StoredUser {
@@ -91,11 +97,18 @@ export interface ApiKeyFile {
 }
 
 async function readJson<T>(path: string, fallback: T): Promise<T> {
-  try {
-    const raw = await readFile(path, "utf8");
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const raw = await readFile(path, "utf8");
+      return JSON.parse(raw) as T;
+    } catch (error) {
+      // A writer may be replacing the file right now (Windows); try again shortly.
+      if (attempt < 5 && isTransientFsError(error)) {
+        await new Promise((resolve) => setTimeout(resolve, 5 * (attempt + 1)));
+        continue;
+      }
+      return fallback;
+    }
   }
 }
 
@@ -116,6 +129,8 @@ export class ConfigStore {
       port: raw.port ?? 8787,
       homekit: raw.homekit,
       mcp: raw.mcp,
+      excludedDevices: raw.excludedDevices,
+      instance: raw.instance,
     };
   }
 
@@ -139,6 +154,7 @@ export class SecretStore {
       serviceTokens: raw.serviceTokens ?? {},
       apiKeyHashes: raw.apiKeyHashes ?? {},
       homekit: raw.homekit,
+      remoteApiKey: raw.remoteApiKey,
     };
   }
 

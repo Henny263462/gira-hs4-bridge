@@ -51,6 +51,19 @@ export const OPENAPI_DOCUMENT = {
         responses: { "200": { description: "Device" }, "404": { description: "Not found" } },
       },
     },
+    [`${API_PREFIX}/states`]: {
+      get: { summary: "State of every device", responses: { "200": { description: "States" } } },
+    },
+    [`${API_PREFIX}/instance`]: {
+      get: {
+        summary: "Server or client mode and the server this client uses",
+        responses: { "200": { description: "Instance" } },
+      },
+      put: {
+        summary: "Set the bridge server of a client instance",
+        responses: { "200": { description: "Saved" } },
+      },
+    },
     [`${API_PREFIX}/devices/{id}/state`]: {
       get: {
         summary: "Capability-keyed device state",

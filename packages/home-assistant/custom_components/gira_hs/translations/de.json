@@ -1,0 +1,24 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Gira Bridge verbinden",
+        "description": "Adresse einer Gira Bridge (Standalone, dieses Add-on, Homebridge- oder ioBroker-Plugin) und ein API-Schlüssel aus deren Weboberfläche unter Developer → API keys (Vorlage Automation).",
+        "data": {
+          "url": "Bridge-Adresse",
+          "api_key": "API-Schlüssel"
+        },
+        "data_description": {
+          "url": "Zum Beispiel http://192.168.1.20:8787 oder http://homeassistant.local:8787 für das Add-on."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Die Bridge ist unter dieser Adresse nicht erreichbar.",
+      "invalid_auth": "Der API-Schlüssel wurde abgelehnt oder darf keine Geräte lesen."
+    },
+    "abort": {
+      "already_configured": "Diese Bridge ist bereits eingerichtet."
+    }
+  }
+}

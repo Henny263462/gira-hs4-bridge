@@ -1,38 +1,39 @@
 <script>
+  // Outline icons on a 24px grid in the Lucide style (ISC licensed shapes).
   let { name } = $props();
 </script>
 
 <svg class="nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
   {#if name === "dashboard"}
-    <rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2" />
-    <rect x="13" y="3.5" width="7.5" height="7.5" rx="2" />
-    <rect x="3.5" y="13" width="7.5" height="7.5" rx="2" />
-    <rect x="13" y="13" width="7.5" height="7.5" rx="2" />
-  {:else if name === "connections"}
-    <path d="M8.5 12h7" />
-    <path d="M7 8.5H6A2.5 2.5 0 0 0 3.5 11v2A2.5 2.5 0 0 0 6 15.5h1" />
-    <path d="M17 8.5h1A2.5 2.5 0 0 1 20.5 11v2A2.5 2.5 0 0 1 18 15.5h-1" />
+    <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+    <path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
   {:else if name === "rooms"}
-    <path d="M4.5 10.5 12 4.5l7.5 6v8a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4.5 18.5v-8Z" />
-    <path d="M10 20v-6h4v6" />
+    <path d="M11 20H2M22 20h-3" />
+    <path d="M11 4.6v16.1a1 1 0 0 0 1.2 1L19 20V5.6a2 2 0 0 0-1.5-2l-4-1A2 2 0 0 0 11 4.6Z" />
+    <path d="M11 4H8a2 2 0 0 0-2 2v14" />
+    <path d="M14 12h.01" />
   {:else if name === "devices"}
-    <path d="M9 21h6" />
-    <rect x="6.5" y="3.5" width="11" height="15" rx="2.5" />
+    <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+    <path d="M9 18h6M10 22h4" />
+  {:else if name === "activity"}
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5M12 7v5l4 2" />
+  {:else if name === "connections"}
+    <rect x="2" y="2" width="20" height="8" rx="2" />
+    <rect x="2" y="14" width="20" height="8" rx="2" />
+    <path d="M6 6h.01M6 18h.01" />
   {:else if name === "integrations"}
-    <path d="M10 4.5h4v3.2a2.3 2.3 0 0 1 2.3 2.3V14h-3.2a2.3 2.3 0 0 1-2.3 2.3H7.5v-4.2A2.3 2.3 0 0 1 5.2 10H8.5V7.5A3 3 0 0 1 10 4.5Z" />
-    <circle cx="17.5" cy="17.5" r="2.2" />
-  {:else if name === "developer"}
-    <path d="M8 8.5 4.5 12 8 15.5" />
-    <path d="M16 8.5 19.5 12 16 15.5" />
-    <path d="M13.2 6.5 10.8 17.5" />
+    <rect x="14" y="3" width="7" height="7" rx="1" />
+    <path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3" />
   {:else if name === "diagnostics"}
-    <path d="M4.5 16.5 9 11l3.2 3.2L19.5 7.5" />
-    <path d="M14.5 7.5h5v5" />
+    <path d="M22 12h-2.5a2 2 0 0 0-1.9 1.5l-2.4 8.3a.25.25 0 0 1-.5 0L9.2 2.2a.25.25 0 0 0-.5 0L6.4 10.5A2 2 0 0 1 4.5 12H2" />
+  {:else if name === "developer"}
+    <path d="m18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16" />
   {:else if name === "settings"}
+    <path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.8l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.8v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2Z" />
     <circle cx="12" cy="12" r="3" />
-    <path d="M12 4.5v2.2M12 17.3V19.5M19.5 12h-2.2M6.7 12H4.5M17.3 6.7l-1.6 1.6M8.3 15.7l-1.6 1.6M17.3 17.3l-1.6-1.6M8.3 8.3 6.7 6.7" />
   {:else}
-    <circle cx="12" cy="9" r="3.2" />
-    <path d="M6.2 18.5c.8-2.6 3-4 5.8-4s5 1.4 5.8 4" />
+    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
   {/if}
 </svg>

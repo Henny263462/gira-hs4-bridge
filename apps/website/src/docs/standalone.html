@@ -1,0 +1,139 @@
+<!-- {"title": "Standalone & Docker", "doc": "standalone", "description": "Run Gira Bridge on its own with Docker or Node.js, including a built-in HomeKit bridge."} -->
+<h1>Standalone &amp; Docker</h1>
+<p class="lead">
+  The standalone server needs nothing else. It includes the web UI, the API, MCP and its own HomeKit
+  bridge for Apple Home.
+</p>
+
+<h2>Docker</h2>
+<p>Use host networking so HomeKit can announce itself over Bonjour (mDNS):</p>
+<pre><code>docker run -d --name gira-bridge --restart unless-stopped \
+  --network host \
+  -e GIRA_HS_BIND=0.0.0.0 \
+  -v gira-bridge-data:/data \
+  ghcr.io/henny263462/gira-hs-bridge:latest</code></pre>
+<p>Or with Compose:</p>
+<pre><code>services:
+  gira-bridge:
+    image: ghcr.io/henny263462/gira-hs-bridge:latest
+    network_mode: host
+    environment:
+      GIRA_HS_BIND: 0.0.0.0
+    volumes:
+      - gira-bridge-data:/data
+    restart: unless-stopped
+
+volumes:
+  gira-bridge-data:</code></pre>
+<p>
+  Then open <code>http://&lt;host&gt;:8787</code>. Run <code>docker logs gira-bridge</code> to see
+  the setup code.
+</p>
+<div class="note">
+  <p>
+    Images are published with each release for <code>amd64</code> and <code>arm64</code>. To build
+    one yourself from a checkout, run <code>docker build -t gira-hs-bridge .</code> in the
+    repository.
+  </p>
+</div>
+
+<h2>From source</h2>
+<p>Needs Node.js 24 and the Vite+ CLI (<code>vp</code>).</p>
+<pre><code>git clone https://github.com/Henny263462/gira-hs4-bridge.git
+cd gira-hs4-bridge
+vp install
+vp run -r build
+GIRA_HS_BIND=0.0.0.0 NODE_ENV=production node apps/server/dist/index.mjs</code></pre>
+
+<h2>Apple Home</h2>
+<p>
+  The HomeKit bridge starts automatically. Open <em>Integrations → HomeKit</em> in the web UI and
+  scan the QR code with the Home app, or enter the PIN. Hidden devices are not exposed.
+</p>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Gira device</th>
+        <th>HomeKit</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Switch, socket</td>
+        <td>Switch</td>
+      </tr>
+      <tr>
+        <td>Light, dimmer</td>
+        <td>Lightbulb</td>
+      </tr>
+      <tr>
+        <td>Blind, shutter</td>
+        <td>Window covering</td>
+      </tr>
+      <tr>
+        <td>Thermostat</td>
+        <td>Thermostat</td>
+      </tr>
+      <tr>
+        <td>Temperature</td>
+        <td>Temperature sensor</td>
+      </tr>
+      <tr>
+        <td>Contact, window</td>
+        <td>Contact sensor</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>Configuration</h2>
+<p>Most settings live in the web UI. Environment variables override them:</p>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Variable</th>
+        <th>Default</th>
+        <th>Meaning</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>GIRA_HS_BIND</code></td>
+        <td><code>127.0.0.1</code></td>
+        <td>Listen address. Use <code>0.0.0.0</code> for your network.</td>
+      </tr>
+      <tr>
+        <td><code>GIRA_HS_HTTP_PORT</code></td>
+        <td><code>8787</code></td>
+        <td>Web UI and API port.</td>
+      </tr>
+      <tr>
+        <td><code>GIRA_HS_DATA_DIR</code></td>
+        <td><code>./data</code>, <code>/data</code> in Docker</td>
+        <td>Config, secrets, sessions, history, HomeKit pairing.</td>
+      </tr>
+      <tr>
+        <td><code>GIRA_HS_MODE</code></td>
+        <td><code>server</code></td>
+        <td><code>client</code> uses another bridge as its source.</td>
+      </tr>
+      <tr>
+        <td><code>GIRA_HS_SERVER_URL</code>, <code>GIRA_HS_SERVER_API_KEY</code></td>
+        <td></td>
+        <td>Client mode target. Optional, it can also be set in the web UI.</td>
+      </tr>
+      <tr>
+        <td><code>GIRA_HS_HOMEKIT</code></td>
+        <td><code>1</code></td>
+        <td><code>0</code> turns the HomeKit bridge off.</td>
+      </tr>
+      <tr>
+        <td><code>GIRA_HS_TRUST_PROXY</code></td>
+        <td><code>0</code></td>
+        <td><code>1</code> behind a reverse proxy that sets <code>X-Forwarded-*</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>

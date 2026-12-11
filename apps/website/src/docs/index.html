@@ -1,0 +1,90 @@
+<!-- {"title": "Getting started", "doc": "index", "description": "What Gira Bridge is, what you need, and how to set it up."} -->
+<h1>Getting started</h1>
+<p class="lead">
+  Gira Bridge connects a Gira HomeServer 4 to Apple Home, Homebridge, Home Assistant and ioBroker,
+  and gives it a modern web UI and API.
+</p>
+
+<h2>Requirements</h2>
+<ul>
+  <li>
+    A <strong>Gira HomeServer or FacilityServer with firmware 4.13.x</strong>, reachable on your
+    network.
+  </li>
+  <li>
+    A <strong>HomeServer user</strong> that can log in with the Gira QuadClient app. The bridge sees
+    the same rooms and devices as that user. A separate user just for the bridge works best.
+  </li>
+  <li>
+    A machine that runs all the time: a Raspberry Pi, a NAS, a Home Assistant box or a server.
+    Node.js 20 or newer, or Docker.
+  </li>
+</ul>
+
+<h2>Choose how to run it</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>You use…</th>
+        <th>Install</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Nothing yet, or Apple Home only</td>
+        <td><a href="standalone.html">Standalone</a>, with a built-in HomeKit bridge</td>
+      </tr>
+      <tr>
+        <td>Homebridge</td>
+        <td><a href="homebridge.html">homebridge-gira-hs</a></td>
+      </tr>
+      <tr>
+        <td>Home Assistant</td>
+        <td><a href="home-assistant.html">Add-on + integration</a></td>
+      </tr>
+      <tr>
+        <td>ioBroker</td>
+        <td><a href="iobroker.html">iobroker.gira-hs</a></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<p>
+  You can run several at once. Let one of them talk to the HomeServer (<strong>server mode</strong>)
+  and point the others at it (<strong>client mode</strong>). See
+  <a href="client-mode.html">Server &amp; client mode</a>.
+</p>
+
+<h2>First setup</h2>
+<ol class="steps">
+  <li>
+    <strong>Open the web UI.</strong> It runs on port <code>8787</code>, for example
+    <code>http://raspberrypi.local:8787</code>.
+  </li>
+  <li>
+    <strong>Create the admin account.</strong> If you open the UI from another device, it asks for
+    the <strong>setup code</strong>. The bridge prints it in its log when it starts:
+    <pre><code>Setup code: K7QM-4XRP — enter it when creating the first admin from another device</code></pre>
+  </li>
+  <li>
+    <strong>Connect the HomeServer</strong> (server mode). Enter its address and the HomeServer
+    user. The bridge checks the TLS certificate and asks you to trust its fingerprint once.
+  </li>
+  <li>
+    <strong>Check your devices.</strong> Rooms and devices are read from your QuadClient project.
+    Right-click a device to hide it everywhere.
+  </li>
+  <li>
+    <strong>Connect your platform.</strong> Pair HomeKit, or create an API key under
+    <em>Developer → API keys</em> for Home Assistant, scripts and client instances.
+  </li>
+</ol>
+
+<div class="note">
+  <p>
+    <strong>Supported devices:</strong> switches, dimmers, blinds and shutters, thermostats and room
+    temperature, contacts and windows, binary sensors, values and scenes as defined in the
+    QuadClient project.
+  </p>
+</div>

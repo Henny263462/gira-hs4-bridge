@@ -2,14 +2,38 @@
   "name": "@gira-hs/sdk",
   "version": "0.1.0",
   "description": "Public SDK for the Gira HomeServer Bridge HTTP and WebSocket API.",
+  "keywords": [
+    "api-client",
+    "gira",
+    "homeserver",
+    "knx",
+    "sdk",
+    "smart-home"
+  ],
+  "homepage": "https://henny263462.github.io/gira-hs4-bridge/docs/sdk.html",
+  "bugs": {
+    "url": "https://github.com/Henny263462/gira-hs4-bridge/issues"
+  },
+  "license": "MIT",
+  "author": "Gira HS Bridge contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Henny263462/gira-hs4-bridge.git",
+    "directory": "packages/sdk"
+  },
   "files": [
     "dist",
-    "src"
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
+  "types": "./dist/index.d.mts",
   "exports": {
     ".": "./dist/index.mjs",
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "pack": "vp pack",
@@ -18,14 +42,17 @@
     "check": "vp check"
   },
   "dependencies": {
-    "@gira-hs/api-contract": "workspace:*",
     "ws": "catalog:"
   },
   "devDependencies": {
+    "@gira-hs/api-contract": "workspace:*",
     "@types/node": "catalog:",
     "@types/ws": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

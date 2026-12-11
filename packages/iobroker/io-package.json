@@ -52,7 +52,9 @@
       {
         "admin": ">=7.0.0"
       }
-    ]
+    ],
+    "readme": "https://henny263462.github.io/gira-hs4-bridge/docs/iobroker.html",
+    "extIcon": "https://raw.githubusercontent.com/Henny263462/gira-hs4-bridge/main/packages/iobroker/admin/gira-hs.svg"
   },
   "native": {
     "mode": "server",

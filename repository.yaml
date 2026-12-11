@@ -1,0 +1,5 @@
+# Home Assistant add-on repository. Add this repository URL in
+# Settings → Add-ons → Add-on store → ⋮ → Repositories.
+name: Gira HomeServer Bridge
+url: https://github.com/Henny263462/gira-hs4-bridge
+maintainer: Gira HS Bridge contributors

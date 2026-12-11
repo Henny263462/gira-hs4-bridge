@@ -12,6 +12,7 @@ dist-ssr
 .svelte-kit
 .vite
 apps/web/build
+apps/website/dist
 packages/homebridge/web
 packages/iobroker/web
 packages/product-host/web

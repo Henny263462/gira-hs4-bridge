@@ -1,6 +1,9 @@
 name: Gira HomeServer Bridge
 version: "0.1.0"
 slug: gira_hs
+url: https://henny263462.github.io/gira-hs4-bridge/docs/home-assistant.html
+# Prebuilt by .github/workflows/release.yml
+image: ghcr.io/henny263462/gira-hs-addon-{arch}
 description: Gira HomeServer 4 bridge with its own web UI. Runs as server (connects to the HomeServer) or as client of another Gira Bridge.
 arch:
   - aarch64

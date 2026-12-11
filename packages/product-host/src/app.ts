@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { extname } from "node:path";
+import { randomInt, timingSafeEqual } from "node:crypto";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
@@ -119,6 +120,7 @@ const setupSchema = z.object({
     .string()
     .min(8, "Password confirmation must be at least 8 characters")
     .max(256),
+  setupCode: z.string().max(32).optional(),
 });
 
 const changePasswordSchema = z.object({
@@ -183,8 +185,37 @@ export interface AppOptions {
   instance?: InstanceControl;
 }
 
+const SETUP_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function normalizeSetupCode(value: string): string {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
 export class SetupGate {
   private chain = Promise.resolve();
+  /**
+   * One-time code for creating the first admin from another device. It is only
+   * printed in the bridge log, so whoever reaches the UI first over the network
+   * cannot take over a fresh install.
+   */
+  readonly code: string;
+
+  constructor(code?: string) {
+    const raw =
+      code ??
+      Array.from(
+        { length: 8 },
+        () => SETUP_CODE_ALPHABET[randomInt(SETUP_CODE_ALPHABET.length)],
+      ).join("");
+    const plain = normalizeSetupCode(raw);
+    this.code = `${plain.slice(0, 4)}-${plain.slice(4)}`;
+  }
+
+  verify(input: string | undefined): boolean {
+    const expected = Buffer.from(normalizeSetupCode(this.code));
+    const given = Buffer.from(normalizeSetupCode(input ?? ""));
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  }
 
   run<T>(fn: () => Promise<T>): Promise<T> {
     let release!: () => void;
@@ -264,6 +295,22 @@ async function connectionFaultBody(
     }
   }
   return body;
+}
+
+function isLoopbackAddress(address: string): boolean {
+  return address === "::1" || address.startsWith("127.") || address.startsWith("::ffff:127.");
+}
+
+/** True when the request comes from the machine the bridge runs on. */
+function isLocalRequest(c: Context, trustProxy: boolean): boolean {
+  if (trustProxy) {
+    const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+    if (forwarded) return isLoopbackAddress(forwarded);
+  }
+  const env = c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined;
+  const address = env?.incoming?.socket?.remoteAddress;
+  // In-process requests (tests, app.request) have no socket.
+  return address === undefined || isLoopbackAddress(address);
 }
 
 function cookieSecure(c: Context, trustProxy: boolean): boolean {
@@ -568,6 +615,7 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     const principal = c.get("principal");
     const body: AuthStatusResponse = {
       setupRequired: users.length === 0,
+      setupCodeRequired: users.length === 0 && !isLocalRequest(c, trustProxy),
       authenticated: Boolean(principal && principal.kind === "session"),
       distribution,
       hostMode: distribution,
@@ -595,6 +643,19 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
       return c.json(
         { error: { code: "WriteRejectedError", message: "Passwords do not match" } },
         400,
+      );
+    }
+    if (!isLocalRequest(c, trustProxy) && !setupGate.verify(parsed.data.setupCode)) {
+      return c.json(
+        {
+          error: {
+            code: "SetupCodeError",
+            message: parsed.data.setupCode
+              ? "Wrong setup code"
+              : "Enter the setup code from the bridge log",
+          },
+        },
+        403,
       );
     }
     try {

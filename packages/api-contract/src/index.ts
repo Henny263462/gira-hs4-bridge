@@ -124,6 +124,11 @@ export interface AuthStatusResponse {
   /** @deprecated Alias of distribution. */
   hostMode: ProductHostMode;
   instanceMode: InstanceMode;
+  /**
+   * The first admin is being created from another device: the setup code
+   * printed in the bridge log must be sent with the setup request.
+   */
+  setupCodeRequired?: boolean;
 }
 
 export interface LoginBody {
@@ -135,6 +140,8 @@ export interface SetupBody {
   username: string;
   password: string;
   passwordConfirm: string;
+  /** Required when setup happens from another device (see AuthStatusResponse). */
+  setupCode?: string;
 }
 
 export interface ChangePasswordBody {

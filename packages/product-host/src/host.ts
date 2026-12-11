@@ -78,6 +78,7 @@ export class GiraProductHost {
   private readonly webDir?: string;
   private readonly devOrigin?: string;
   private readonly trustProxy: boolean;
+  private readonly setupGate = new SetupGate();
   private readonly https?: { cert: string; key: string };
   private readonly managementEnabled: boolean;
   private readonly handleMcp?: GiraProductHostOptions["handleMcp"];
@@ -149,7 +150,7 @@ export class GiraProductHost {
       restartIntegration: (id) => this.restartAdapter(id),
       devOrigin: this.devOrigin,
       trustProxy: this.trustProxy,
-      setupGate: new SetupGate(),
+      setupGate: this.setupGate,
       dataDir: this.dataDir,
       logs: this.logs,
       activity: this.activity,
@@ -163,6 +164,16 @@ export class GiraProductHost {
         apply: (bind, port) => this.applyNetwork(bind, port),
       },
     });
+  }
+
+  /** Print the one-time setup code while no admin exists. */
+  private async announceSetupCode(): Promise<void> {
+    const users = await this.stores.auth.list().catch(() => []);
+    if (users.length > 0) return;
+    this.logger.warn(
+      `Setup code: ${this.setupGate.code} — enter it when creating the first admin from another device`,
+      { setupCode: this.setupGate.code },
+    );
   }
 
   get mode(): HostDistribution {
@@ -237,6 +248,7 @@ export class GiraProductHost {
       return { port: 0 };
     }
     await this.listen(this.bind, this.portWanted);
+    await this.announceSetupCode();
     await this.startAdapters();
     return { port: this.listeningPort };
   }

@@ -551,6 +551,16 @@ importers:
 
   packages/mcp:
     dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.18.2
+        version: 1.30.0(supports-color@7.2.0)(zod@4.5.4)
+      ws:
+        specifier: 'catalog:'
+        version: 8.21.3
+      zod:
+        specifier: 'catalog:'
+        version: 4.5.4
+    devDependencies:
       '@gira-hs/api-contract':
         specifier: workspace:*
         version: link:../api-contract
@@ -560,16 +570,12 @@ importers:
       '@gira-hs/sdk':
         specifier: workspace:*
         version: link:../sdk
-      '@modelcontextprotocol/sdk':
-        specifier: ^1.18.2
-        version: 1.30.0(supports-color@7.2.0)(zod@4.5.4)
-      zod:
-        specifier: 'catalog:'
-        version: 4.5.4
-    devDependencies:
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
+      '@types/ws':
+        specifier: 'catalog:'
+        version: 8.18.1
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -768,13 +774,13 @@ importers:
 
   packages/sdk:
     dependencies:
-      '@gira-hs/api-contract':
-        specifier: workspace:*
-        version: link:../api-contract
       ws:
         specifier: 'catalog:'
         version: 8.21.3
     devDependencies:
+      '@gira-hs/api-contract':
+        specifier: workspace:*
+        version: link:../api-contract
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3

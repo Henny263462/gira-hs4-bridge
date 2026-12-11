@@ -1,0 +1,94 @@
+<!-- {"title": "Homebridge", "doc": "homebridge", "description": "Install and configure the homebridge-gira-hs plugin."} -->
+<h1>Homebridge</h1>
+<p class="lead">
+  <code>homebridge-gira-hs</code> exposes your Gira devices in Apple Home through Homebridge, and
+  hosts the Gira Bridge web UI next to it.
+</p>
+
+<h2>Install</h2>
+<p>
+  Search for <strong>Gira HomeServer</strong> in the Homebridge UI under <em>Plugins</em>, or
+  install it from the command line:
+</p>
+<pre><code>npm install -g homebridge-gira-hs</code></pre>
+<p>
+  Restart Homebridge, then open <code>http://&lt;homebridge-host&gt;:8787</code>. The
+  <strong>setup code</strong> for the first admin is in the Homebridge log.
+</p>
+
+<h2>Server mode</h2>
+<p>
+  The default. The plugin talks to the HomeServer itself. You enter the HomeServer address and user
+  in the web UI, so the password is not stored in <code>config.json</code>.
+</p>
+<pre><code>{
+  "platform": "GiraHomeServer",
+  "name": "Gira HomeServer",
+  "mode": "server",
+  "management": { "enabled": true, "bind": "0.0.0.0", "port": 8787 }
+}</code></pre>
+
+<h2>Client mode</h2>
+<p>
+  Use this when another bridge (standalone, Home Assistant or ioBroker) already talks to the
+  HomeServer. Create an API key there with the <strong>Full Access</strong> preset, then:
+</p>
+<pre><code>{
+  "platform": "GiraHomeServer",
+  "mode": "client",
+  "client": {
+    "url": "http://192.168.1.20:8787",
+    "apiKey": "gira_…"
+  }
+}</code></pre>
+<p>
+  If you leave <code>client.url</code> empty, you can set the server in the plugin's web UI on the
+  <em>Bridge server</em> page instead.
+</p>
+
+<h2>Options</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Option</th>
+        <th>Default</th>
+        <th>Meaning</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>mode</code></td>
+        <td><code>server</code></td>
+        <td><code>server</code> or <code>client</code>.</td>
+      </tr>
+      <tr>
+        <td><code>client.url</code>, <code>client.apiKey</code></td>
+        <td></td>
+        <td>Bridge server and API key (client mode).</td>
+      </tr>
+      <tr>
+        <td><code>management.bind</code></td>
+        <td><code>0.0.0.0</code></td>
+        <td>Web UI listen address. <code>127.0.0.1</code> keeps it local.</td>
+      </tr>
+      <tr>
+        <td><code>management.port</code></td>
+        <td><code>8787</code></td>
+        <td>Web UI and API port.</td>
+      </tr>
+      <tr>
+        <td><code>dataDir</code></td>
+        <td>Homebridge storage</td>
+        <td>Where the plugin keeps its data.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<div class="note">
+  <p>
+    Older configs with <code>connectionMode</code>, <code>host</code>, <code>username</code> and
+    <code>password</code> keep working. The credentials are moved into the plugin's secret store on
+    first start.
+  </p>
+</div>

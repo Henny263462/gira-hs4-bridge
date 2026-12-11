@@ -1,5 +1,7 @@
 # Gira HomeServer Bridge
 
+**Website & Docs:** https://henny263462.github.io/gira-hs4-bridge/
+
 Produktiver Connector für **Gira HomeServer / Experte 4.13.x**. Er spricht den QuadClient-WebSocket (`wss://<host>:443/quad/ws`) und die QuadClient-Projektdateien. IoT REST v2 ist optional und ersetzt QC-Geräte niemals.
 
 Dieses Repository ist **kein** Refactor des Research-Labors. Die Spezifikation liegt unter [`docs/research/`](docs/research/).
@@ -13,8 +15,8 @@ Dieses Repository ist **kein** Refactor des Research-Labors. Die Spezifikation l
 | Public API / SDK     | **Available** |
 | MCP                  | **Available** |
 | Web UI               | **Available** |
-| Home Assistant       | Coming Soon   |
-| ioBroker             | Coming Soon   |
+| Home Assistant       | **Available** |
+| ioBroker             | **Available** |
 
 Unterstützte HomeServer-Version: **4.13.x** (QC WSS).
 

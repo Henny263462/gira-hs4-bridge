@@ -1,18 +1,34 @@
 {
   "name": "homebridge-gira-hs",
+  "displayName": "Gira HomeServer",
   "version": "0.1.0",
-  "description": "Homebridge dynamic platform for Gira HomeServer 4.13 QuadClient.",
+  "description": "HomeKit for the Gira HomeServer 4 via Homebridge, with its own web UI. Runs as server or as client of another Gira Bridge.",
   "keywords": [
     "gira",
+    "homebridge",
     "homebridge-plugin",
     "homekit",
-    "homeserver"
+    "homeserver",
+    "knx"
   ],
+  "homepage": "https://henny263462.github.io/gira-hs4-bridge/docs/homebridge.html",
+  "bugs": {
+    "url": "https://github.com/Henny263462/gira-hs4-bridge/issues"
+  },
+  "license": "MIT",
+  "author": "Gira HS Bridge contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Henny263462/gira-hs4-bridge.git",
+    "directory": "packages/homebridge"
+  },
   "files": [
     "dist",
     "homebridge.cjs",
     "config.schema.json",
-    "web"
+    "web",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "main": "./dist/index.cjs",
@@ -24,6 +40,9 @@
       "require": "./dist/index.cjs"
     },
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "pack": "vp pack",

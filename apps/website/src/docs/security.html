@@ -1,0 +1,91 @@
+<!-- {"title": "Security", "doc": "security", "description": "Setup code, network exposure, API keys and where secrets are stored."} -->
+<h1>Security</h1>
+<p class="lead">
+  The bridge can switch everything in your house. These are the defaults and what you can change.
+</p>
+
+<h2>Setup code</h2>
+<p>
+  A fresh install has no admin. Whoever creates the first admin owns the bridge. To stop someone
+  else on your network from doing that first, the bridge prints a one-time
+  <strong>setup code</strong> in its log:
+</p>
+<pre><code>Setup code: K7QM-4XRP — enter it when creating the first admin from another device</code></pre>
+<p>
+  The code is only needed when you set up from another device. Setup from the machine the bridge
+  runs on (<code>localhost</code>) does not ask for it. A new code is made every time the bridge
+  starts, until an admin exists.
+</p>
+
+<h2>Network</h2>
+<ul>
+  <li>
+    <strong>Standalone</strong> listens on <code>127.0.0.1</code> unless you set
+    <code>GIRA_HS_BIND</code> or change it under <em>Settings → Network</em>.
+  </li>
+  <li>
+    <strong>Homebridge, Home Assistant and ioBroker</strong> listen on all interfaces by default, so
+    you can open the UI from your phone.
+  </li>
+  <li>
+    Do not expose port 8787 to the internet. Use a VPN, or a reverse proxy with HTTPS and
+    <code>GIRA_HS_TRUST_PROXY=1</code>.
+  </li>
+</ul>
+
+<h2>Logins and API keys</h2>
+<ul>
+  <li>Passwords and API keys are stored as hashes. A key is shown once when you create it.</li>
+  <li>Browser sessions use <code>HttpOnly</code> cookies with CSRF protection.</li>
+  <li>Keys have scopes. Pick the smallest preset that works:</li>
+</ul>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Preset</th>
+        <th>Scopes</th>
+        <th>Use for</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Read Only</td>
+        <td>
+          <code>devices:read</code>, <code>rooms:read</code>, <code>diagnostics:read</code>,
+          <code>integrations:read</code>
+        </td>
+        <td>Dashboards, monitoring</td>
+      </tr>
+      <tr>
+        <td>Home Automation</td>
+        <td>Read Only + <code>devices:write</code></td>
+        <td>Home Assistant, scripts</td>
+      </tr>
+      <tr>
+        <td>Full Access</td>
+        <td><code>admin</code></td>
+        <td>Client instances</td>
+      </tr>
+      <tr>
+        <td>MCP</td>
+        <td><code>mcp</code>, <code>mcp:read</code>, <code>mcp:write</code> + Home Automation</td>
+        <td>AI assistants</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>Stored data</h2>
+<p>
+  Everything lives in the data directory: <code>config.json</code>,
+  <code>secrets.json</code> (HomeServer password, HomeKit PIN, client API key), users, sessions, API
+  key hashes, the activity history and HomeKit pairings. Files are written with owner-only
+  permissions. Back up the folder to move the bridge to another machine.
+</p>
+
+<h2>Reporting a vulnerability</h2>
+<p>
+  Please open a <a href="{{repo}}/security/advisories/new">private security advisory</a> on GitHub
+  instead of a public issue.
+</p>

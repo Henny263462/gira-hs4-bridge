@@ -1,11 +1,12 @@
 {
   "domain": "gira_hs",
   "name": "Gira HomeServer",
-  "codeowners": [],
+  "codeowners": ["@Henny263462"],
   "config_flow": true,
-  "documentation": "https://github.com/",
+  "documentation": "https://henny263462.github.io/gira-hs4-bridge/docs/home-assistant.html",
   "integration_type": "hub",
   "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Henny263462/gira-hs4-bridge/issues",
   "requirements": [],
   "version": "0.1.0"
 }

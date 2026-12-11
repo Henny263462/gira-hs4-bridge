@@ -1,0 +1,68 @@
+<!-- {"title": "ioBroker", "doc": "iobroker", "description": "Install and configure the iobroker.gira-hs adapter."} -->
+<h1>ioBroker</h1>
+<p class="lead">
+  The <code>gira-hs</code> adapter turns every Gira device into ioBroker states, and hosts the Gira
+  Bridge web UI.
+</p>
+
+<h2>Install</h2>
+<p>
+  Until the adapter is in the official ioBroker repository, install it from npm on the ioBroker
+  host:
+</p>
+<pre><code>cd /opt/iobroker
+npm install iobroker.gira-hs
+iobroker add gira-hs</code></pre>
+<p>
+  Open the instance settings and choose the mode. Then use the link on the instance tile, or go to
+  <code>http://&lt;iobroker-host&gt;:8787</code>. The setup code for the first admin is in the
+  ioBroker log.
+</p>
+
+<h2>Settings</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Setting</th>
+        <th>Meaning</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Mode</td>
+        <td>
+          <strong>Server</strong> connects to the HomeServer, set up in the web UI.
+          <strong>Client</strong> uses another bridge.
+        </td>
+      </tr>
+      <tr>
+        <td>Web UI port, Listen on</td>
+        <td>Default <code>8787</code> on all interfaces.</td>
+      </tr>
+      <tr>
+        <td>Server address, API key</td>
+        <td>Client mode only. The key is stored encrypted by ioBroker.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>States</h2>
+<pre><code>gira-hs.0
+├─ info.connection          <span class="c">true while devices are available</span>
+├─ info.mode                <span class="c">server | client</span>
+├─ info.webUrl
+└─ devices
+   └─ hs_device_102         <span class="c">Kitchen dimmer</span>
+      ├─ on                 <span class="c">switch.light</span>
+      └─ brightness         <span class="c">level.dimmer, 0–100 %</span></code></pre>
+<p>
+  Write a state with <code>ack=false</code> to switch the device, for example from a script or
+  Blockly:
+</p>
+<pre><code>setState("gira-hs.0.devices.hs_device_102.brightness", 60);</code></pre>
+<p>
+  The bridge confirms the change with <code>ack=true</code> as soon as the HomeServer reports it.
+  Devices hidden in the bridge are removed from ioBroker.
+</p>

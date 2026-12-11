@@ -1,0 +1,130 @@
+<!-- {"title": "Home Assistant", "doc": "home-assistant", "description": "Install the Gira Bridge add-on and the gira_hs integration for Home Assistant."} -->
+<h1>Home Assistant</h1>
+<p class="lead">
+  There are two parts. The <strong>add-on</strong> runs the bridge and its web UI. The
+  <strong>integration</strong> turns devices into Home Assistant entities with live updates.
+</p>
+
+<div class="note">
+  <p>
+    Already running a bridge elsewhere, for example standalone or in Homebridge? Then you only need
+    the integration. Point it at that bridge.
+  </p>
+</div>
+
+<h2>1. Add-on</h2>
+<ol class="steps">
+  <li>
+    Go to <em>Settings → Add-ons → Add-on store</em>, open the <em>⋮</em> menu, choose
+    <em>Repositories</em> and add:
+    <pre><code>https://github.com/Henny263462/gira-hs4-bridge</code></pre>
+  </li>
+  <li>Install <strong>Gira HomeServer Bridge</strong> and start it.</li>
+  <li>
+    Click <strong>Open Web UI</strong> (port 8787). Create the admin. The setup code is in the
+    add-on's <em>Log</em> tab.
+  </li>
+  <li>Connect the HomeServer on the <em>HomeServer</em> page.</li>
+</ol>
+<h3>Add-on options</h3>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Option</th>
+        <th>Meaning</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>mode</code></td>
+        <td>
+          <code>server</code> connects to the HomeServer. <code>client</code> uses another bridge.
+        </td>
+      </tr>
+      <tr>
+        <td><code>server_url</code>, <code>server_api_key</code></td>
+        <td>Client mode only. Leave empty to set them in the web UI.</td>
+      </tr>
+      <tr>
+        <td><code>log_level</code></td>
+        <td><code>debug</code>, <code>info</code>, <code>warn</code> or <code>error</code>.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>2. Integration</h2>
+<ol class="steps">
+  <li>
+    Download <code>gira_hs.zip</code> from the
+    <a href="{{repo}}/releases/latest">latest release</a> and unpack it to
+    <code>/config/custom_components/gira_hs/</code>. With the <em>File editor</em> or
+    <em>Samba</em> add-on this takes a minute. Restart Home Assistant.
+  </li>
+  <li>
+    In the bridge web UI, open <em>Developer → API keys</em> and create a key with the
+    <strong>Home Automation</strong> preset.
+  </li>
+  <li>
+    Go to <em>Settings → Devices &amp; services → Add integration</em> and search for
+    <strong>Gira HomeServer</strong>.
+  </li>
+  <li>
+    Enter the bridge URL and the key. For the add-on, the URL is
+    <code>http://homeassistant.local:8787</code> or <code>http://&lt;ha-ip&gt;:8787</code>.
+  </li>
+</ol>
+
+<h3>Entities</h3>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Gira device</th>
+        <th>Home Assistant</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Light, dimmer</td>
+        <td><code>light</code> with brightness</td>
+      </tr>
+      <tr>
+        <td>Switch, socket</td>
+        <td><code>switch</code></td>
+      </tr>
+      <tr>
+        <td>Blind, shutter</td>
+        <td><code>cover</code> (open, close, stop; the HomeServer reports no position)</td>
+      </tr>
+      <tr>
+        <td>Thermostat</td>
+        <td><code>climate</code></td>
+      </tr>
+      <tr>
+        <td>Temperature, values</td>
+        <td><code>sensor</code></td>
+      </tr>
+      <tr>
+        <td>Contact, window, binary</td>
+        <td><code>binary_sensor</code></td>
+      </tr>
+      <tr>
+        <td>Scene</td>
+        <td><code>button</code></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<p>
+  States are pushed over the bridge's WebSocket, with a full refresh every 5 minutes as a fallback.
+  Devices hidden in the bridge do not show up.
+</p>
+
+<div class="note">
+  <p>
+    <strong>Not yet supported:</strong> opening the web UI in the Home Assistant sidebar (Ingress)
+    and installing the integration through HACS. Both are planned.
+  </p>
+</div>

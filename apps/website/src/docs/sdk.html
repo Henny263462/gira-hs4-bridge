@@ -1,0 +1,194 @@
+<!-- {"title": "API, SDK & MCP", "doc": "sdk", "description": "Use the Gira Bridge from your own software: REST API, WebSocket events, the TypeScript SDK and MCP."} -->
+<h1>API, SDK &amp; MCP</h1>
+<p class="lead">
+  Any software can use your HomeServer through the bridge, without knowing the HomeServer protocol.
+  All of this works against server and client instances.
+</p>
+
+<h2>API keys</h2>
+<p>
+  Create a key in the web UI under <em>Developer → API keys</em> and send it as a Bearer token. See
+  <a href="security.html">Security</a> for the presets and scopes.
+</p>
+<pre><code>curl -H "Authorization: Bearer $GIRA_API_KEY" http://bridge.local:8787/api/v1/devices</code></pre>
+
+<h2 id="sdk">TypeScript SDK</h2>
+<pre><code>npm install @gira-hs/sdk</code></pre>
+<pre><code>import { createGiraClient, GiraApiError } from "@gira-hs/sdk";
+
+const gira = createGiraClient({
+  baseUrl: "http://bridge.local:8787",
+  apiKey: process.env.GIRA_API_KEY,
+});
+
+const rooms = await gira.rooms.list();
+const devices = await gira.devices.list();
+const states = await gira.devices.states();          <span class="c">// all states in one call</span>
+await gira.devices.setCapability("hs:device:102", "brightness", 60);
+
+const history = await gira.activity.list({
+  deviceId: "hs:device:102",
+  since: new Date(Date.now() - 60 * 60 * 1000),
+  kinds: ["state", "command"],
+});
+
+const stop = gira.events.subscribe((event) => {
+  if (event.type === "state") console.log(event.payload);
+}, { onConnection: (state) => console.log("events", state) });
+
+try {
+  await gira.devices.setCapability("hs:device:101", "on", true);
+} catch (error) {
+  if (error instanceof GiraApiError &amp;&amp; error.status === 403) {
+    console.log("This key cannot switch devices");
+  }
+}</code></pre>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Namespace</th>
+        <th>Methods</th>
+        <th>Scope</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>status</code></td>
+        <td><code>get()</code></td>
+        <td></td>
+      </tr>
+      <tr>
+        <td><code>host</code>, <code>integrations</code></td>
+        <td><code>get()</code>, <code>list()</code></td>
+        <td><code>integrations:read</code></td>
+      </tr>
+      <tr>
+        <td><code>rooms</code>, <code>floors</code></td>
+        <td><code>list()</code></td>
+        <td><code>rooms:read</code></td>
+      </tr>
+      <tr>
+        <td><code>devices</code></td>
+        <td>
+          <code>list()</code>, <code>get(id)</code>, <code>getState(id)</code>,
+          <code>states()</code>
+        </td>
+        <td><code>devices:read</code></td>
+      </tr>
+      <tr>
+        <td></td>
+        <td><code>setCapability(id, capability, value)</code></td>
+        <td><code>devices:write</code></td>
+      </tr>
+      <tr>
+        <td><code>activity</code></td>
+        <td><code>list({ since, until, deviceId, roomId, q, kinds, before, limit })</code></td>
+        <td><code>devices:read</code></td>
+      </tr>
+      <tr>
+        <td><code>instance</code></td>
+        <td><code>get()</code>, <code>test(target)</code>, <code>set(target)</code></td>
+        <td><code>admin</code></td>
+      </tr>
+      <tr>
+        <td><code>diagnostics</code></td>
+        <td><code>get()</code></td>
+        <td><code>diagnostics:read</code></td>
+      </tr>
+      <tr>
+        <td><code>events</code></td>
+        <td><code>subscribe(listener, { reconnect, onConnection })</code></td>
+        <td>any valid key</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<p>
+  Event subscriptions reconnect automatically: after 1 second, then with doubling delays up to 30
+  seconds. The SDK needs Node.js 20 or newer. In browsers, use the REST API with a session or a
+  proxy.
+</p>
+
+<h2>REST API</h2>
+<p>
+  The full OpenAPI description is served by every bridge at <code>/api/v1/openapi.json</code>. Use
+  it to generate clients for Python, C#, Go and others.
+</p>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Request</th>
+        <th>Returns</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>GET /api/v1/status</code></td>
+        <td>Connection status, mode, version</td>
+      </tr>
+      <tr>
+        <td><code>GET /api/v1/rooms</code>, <code>/floors</code></td>
+        <td>Rooms and floors from the QuadClient project</td>
+      </tr>
+      <tr>
+        <td><code>GET /api/v1/devices</code></td>
+        <td>Devices with capabilities and current state</td>
+      </tr>
+      <tr>
+        <td><code>GET /api/v1/states</code></td>
+        <td>The state of every device</td>
+      </tr>
+      <tr>
+        <td><code>PUT /api/v1/devices/{id}/capabilities/{capability}</code></td>
+        <td>Body <code>{"value": …}</code> switches the device</td>
+      </tr>
+      <tr>
+        <td><code>GET /api/v1/activity</code></td>
+        <td>
+          History, filtered by <code>deviceId</code>, <code>roomId</code>, <code>kinds</code>,
+          <code>since</code>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<h3>WebSocket events</h3>
+<p>
+  Connect to <code>ws://bridge.local:8787/api/v1/ws</code> with the same
+  <code>Authorization</code> header. Each message is JSON with a <code>type</code>:
+</p>
+<pre><code>{ "type": "connection", "payload": { "status": "ready" } }
+{ "type": "state",      "payload": { "ko": "2242", "value": 1, "source": "live" } }
+{ "type": "activity",   "payload": { "kind": "command", "deviceId": "hs:device:101", "capability": "on", "value": true } }</code></pre>
+
+<h2 id="mcp">MCP for AI assistants</h2>
+<p>
+  Create a key with the <strong>MCP</strong> preset, then add the server to Claude Desktop, Cursor
+  or any MCP client:
+</p>
+<pre><code>{
+  "mcpServers": {
+    "gira": {
+      "command": "npx",
+      "args": ["-y", "@gira-hs/mcp"],
+      "env": {
+        "GIRA_HS_URL": "http://bridge.local:8787",
+        "GIRA_HS_API_KEY": "gira_…"
+      }
+    }
+  }
+}</code></pre>
+<p>
+  Clients that speak MCP over HTTP can use <code>http://bridge.local:8787/mcp</code> directly with
+  the key as a Bearer token. This needs a bridge in server mode. The <em>Developer</em> page in the
+  web UI shows a ready-made config for your bridge.
+</p>
+<p>
+  Tools: <code>list_rooms</code>, <code>list_devices</code>, <code>get_device</code>,
+  <code>get_device_state</code>, <code>set_device_capability</code>, <code>rescan_devices</code>,
+  <code>get_diagnostics</code>, <code>list_integrations</code>.
+</p>

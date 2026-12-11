@@ -6474,3 +6474,9 @@ a.integ-card:focus-visible {
   top: 2.25rem;
   bottom: -0.5rem;
 }
+
+.field > .field-hint {
+  color: rgb(var(--fg-muted));
+  font-size: 0.78rem;
+  line-height: 1.4;
+}

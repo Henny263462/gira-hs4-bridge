@@ -8,15 +8,30 @@
     "ioBroker",
     "knx"
   ],
+  "homepage": "https://henny263462.github.io/gira-hs4-bridge/docs/iobroker.html",
+  "bugs": {
+    "url": "https://github.com/Henny263462/gira-hs4-bridge/issues"
+  },
   "license": "MIT",
+  "author": "Gira HS Bridge contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Henny263462/gira-hs4-bridge.git",
+    "directory": "packages/iobroker"
+  },
   "files": [
     "admin",
     "dist",
     "web",
-    "io-package.json"
+    "io-package.json",
+    "README.md",
+    "LICENSE"
   ],
   "type": "module",
   "main": "dist/main.cjs",
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "pack": "vp pack",
     "build": "vp pack",

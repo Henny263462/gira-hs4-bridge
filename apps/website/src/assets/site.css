@@ -1305,16 +1305,11 @@ td code {
 
 a.card {
   text-decoration: none;
-  transition:
-    transform 0.2s var(--ease),
-    border-color 0.2s var(--ease),
-    box-shadow 0.2s var(--ease);
+  transition: border-color 0.15s var(--ease);
 }
 
 a.card:hover {
-  transform: translateY(-3px);
   border-color: rgb(var(--fg) / 0.25);
-  box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.35);
 }
 
 .platform-head {

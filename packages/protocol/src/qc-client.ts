@@ -37,7 +37,6 @@ export class QcClient extends EventEmitter {
     private readonly logger: Logger,
   ) {
     super();
-    // EventEmitter throws uncaught if "error" is emitted with no listeners.
     this.on("error", (error: Error) => {
       this.logger.warn("QC client error", { error: error.message });
     });
@@ -76,9 +75,6 @@ export class QcClient extends EventEmitter {
           return;
         }
         if (response.statusCode === 403) {
-          // HS 4.13 answers 403 before checking credentials when the QC user is
-          // locked, lacks QuadClient rights, or the client IP is blocked after
-          // repeated failed logins.
           fail(
             new AuthenticationError(
               "WebSocket upgrade HTTP 403: HomeServer refused access (wrong credentials, user without QuadClient rights, or this IP is blocked after failed logins)",

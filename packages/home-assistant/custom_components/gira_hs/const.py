@@ -1,5 +1,3 @@
-"""Constants for the Gira HomeServer integration."""
-
 DOMAIN = "gira_hs"
 
 CONF_URL = "url"

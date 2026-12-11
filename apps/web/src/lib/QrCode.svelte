@@ -3,8 +3,6 @@
 
   let { value, label = "QR code" }: { value: string; label?: string } = $props();
 
-  // Render modules as one SVG path so it stays crisp at any size and follows
-  // the text colour (currentColor) in light and dark mode.
   const qr = $derived(encode(value, { ecc: "M", border: 1 }));
   const path = $derived.by(() => {
     let d = "";

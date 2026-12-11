@@ -1,6 +1,5 @@
 import type { Capability, Datapoint } from "./types.ts";
 
-/** A capability is usable by integrations only when KO, mechanics, and datapoint line up. */
 export function isUsableCapability(capability: Capability, datapoints: Datapoint[] = []): boolean {
   if (!capability.ko) {
     return false;

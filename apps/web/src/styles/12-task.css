@@ -1,0 +1,249 @@
+.field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.field-pair .field {
+  min-width: 0;
+}
+
+.field-pair input {
+  width: 100%;
+}
+
+.auth-card .field input {
+  width: 100%;
+}
+
+.pw-hints {
+  display: flex;
+  gap: 0.9rem;
+  margin: -0.2rem 0 0.9rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  color: rgb(var(--fg-muted));
+}
+
+.card .pw-hints {
+  padding: 0;
+}
+
+.pw-hints li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  transition: color 150ms ease;
+}
+
+.pw-hints li::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: rgb(var(--fg) / 0.18);
+  transition: background-color 150ms ease;
+}
+
+.pw-hints li.met {
+  color: rgb(var(--fg));
+}
+
+.pw-hints li.met::before {
+  background: rgb(var(--ok-solid));
+}
+
+.disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: -0.15rem 0 0.8rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.8rem;
+  font-weight: 550;
+  color: rgb(var(--fg-dim));
+}
+
+.disclosure:hover {
+  color: rgb(var(--fg));
+}
+
+.disclosure svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 200ms var(--ease);
+}
+
+.disclosure[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.advanced {
+  animation: page-in 220ms var(--ease);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.link-btn {
+  border: 0;
+  background: none;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 550;
+  color: rgb(var(--fg-dim));
+  border-radius: var(--radius-sm);
+}
+
+.link-btn:hover {
+  color: rgb(var(--fg));
+  background: var(--fill);
+}
+
+.task-list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card .task-list {
+  padding: 0;
+}
+
+.task-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  font-size: 0.88rem;
+  font-weight: 550;
+  color: rgb(var(--fg-muted));
+  transition: color 200ms ease;
+}
+
+.task-list li[data-state="run"],
+.task-list li[data-state="ok"] {
+  color: rgb(var(--fg));
+}
+
+.task-list li[data-state="fail"] {
+  color: rgb(var(--danger));
+}
+
+.task-icon {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1.5px dashed rgb(var(--fg) / 0.2);
+}
+
+.task-list li[data-state="run"] .task-icon {
+  border: 0;
+}
+
+.task-list li[data-state="ok"] .task-icon {
+  border: 0;
+  background: rgb(var(--fg));
+  color: rgb(var(--primary-fg));
+  animation: pop 260ms var(--ease);
+}
+
+.task-list li[data-state="fail"] .task-icon {
+  border: 0;
+  background: rgb(var(--danger-soft));
+}
+
+.task-icon svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.task-icon .spinner {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.onboarding-done {
+  display: grid;
+  justify-items: center;
+  gap: 1.1rem;
+  text-align: center;
+}
+
+.done-badge {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--fg));
+  color: rgb(var(--primary-fg));
+  animation: pop 420ms var(--ease);
+}
+
+.done-badge svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.done-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.done-stats div {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+}
+
+.done-stats strong {
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.done-stats span {
+  font-size: 0.75rem;
+  color: rgb(var(--fg-dim));
+}
+
+.topbar-dot {
+  margin-right: 0.35rem;
+}

@@ -1,6 +1,4 @@
 <script lang="ts">
-  // Brand marks from simple-icons (CC0). HomeKit has no public mark there, so
-  // it uses the Apple Home house on its orange tile.
   import { siHomeassistant, siHomebridge, siIobroker, siModelcontextprotocol } from "simple-icons";
 
   let { id, size = "" }: { id: string; size?: string } = $props();

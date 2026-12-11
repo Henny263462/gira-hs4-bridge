@@ -11,7 +11,6 @@ import { GiraIoBrokerAdapter, safeId, type IoBrokerApi } from "./adapter.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../");
 
-/** In-memory stand-in for the ioBroker adapter API. */
 class FakeIoBroker implements IoBrokerApi {
   readonly namespace = "gira-hs.0";
   readonly objects = new Map<string, Record<string, unknown>>();
@@ -101,7 +100,6 @@ describe("ioBroker adapter", () => {
       dataDir,
       logger: silentLogger,
     });
-    // Connection data is normally entered in the web UI; store it up front here.
     const seed = new GiraProductHost({ dataDir, logger: silentLogger, managementEnabled: false });
     await connectServerHost(seed, fake);
     await seed.stop();
@@ -126,7 +124,6 @@ describe("ioBroker adapter", () => {
     await waitFor(() => io.states.get("info.connection")?.val === true);
     expect(io.subscriptions).toContain("devices.*");
 
-    // ioBroker user write → HomeServer → live event → ack'ed state.
     await adapter.onStateChange("gira-hs.0.devices.hs_device_101.on", { val: false, ack: false });
     const history = adapter.productHost!.activity.query({ deviceId: "hs:device:101" });
     expect(
@@ -135,7 +132,6 @@ describe("ioBroker adapter", () => {
     await waitFor(() => io.states.get("devices.hs_device_101.on")?.val === false);
     expect(io.states.get("devices.hs_device_101.on")?.ack).toBe(true);
 
-    // Hiding a device in the bridge removes its objects on the next sync.
     adapter.productHost!.bridge.setExcluded(["hs:device:102"]);
     await adapter.sync();
     expect(io.objects.has("gira-hs.0.devices.hs_device_102")).toBe(false);

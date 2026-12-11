@@ -1,6 +1,6 @@
 {
   "name": "iobroker.gira-hs",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Gira HomeServer 4 for ioBroker, with the Gira Bridge web UI built in.",
   "keywords": [
     "gira",

@@ -1,8 +1,3 @@
-"""Which Home Assistant entities a bridge device becomes.
-
-Pure functions on the bridge's device JSON; no Home Assistant imports.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -10,15 +5,12 @@ from typing import Any
 
 LIGHT_TYPES = {"light", "dimmer"}
 
-
 @dataclass(frozen=True)
 class EntitySpec:
-    """One entity for a device: platform, a key unique within the device, capabilities."""
 
     platform: str
     key: str
     caps: dict[str, dict[str, Any]]
-
 
 def find(device: dict[str, Any], kind: str, writable: bool | None = None) -> dict[str, Any] | None:
     for cap in device.get("capabilities", []):
@@ -29,9 +21,7 @@ def find(device: dict[str, Any], kind: str, writable: bool | None = None) -> dic
         return cap
     return None
 
-
 def entity_specs(device: dict[str, Any]) -> list[EntitySpec]:
-    """Map one device to its entities (most devices become exactly one)."""
     semantic = device.get("semanticType")
     on = find(device, "on", True)
     brightness = find(device, "brightness", True)
@@ -78,16 +68,13 @@ def entity_specs(device: dict[str, Any]) -> list[EntitySpec]:
         specs.append(EntitySpec("button", "scene", {"recall": scene}))
     return specs
 
-
 def value_of(values: dict[str, Any], cap: dict[str, Any] | None) -> Any:
-    """Current value of a capability from a device state map."""
     if not cap:
         return None
     for key in (cap.get("id"), cap.get("kind"), cap.get("ko")):
         if key is not None and key in values:
             return values[key]
     return None
-
 
 def is_on(value: Any) -> bool | None:
     if value is None:
@@ -97,7 +84,6 @@ def is_on(value: Any) -> bool | None:
     if isinstance(value, (int, float)):
         return value != 0
     return str(value).strip().lower() in {"1", "true", "on", "yes"}
-
 
 def as_float(value: Any) -> float | None:
     try:

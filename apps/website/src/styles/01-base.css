@@ -1,0 +1,245 @@
+:root {
+  --bg: 250 250 250;
+  --card: 255 255 255;
+  --fg: 12 12 14;
+  --fg-dim: 92 92 102;
+  --fg-muted: 130 130 140;
+  --border: rgb(228 228 231);
+  --hairline: rgb(12 12 14 / 0.08);
+  --fill: rgb(12 12 14 / 0.045);
+  --fill-hover: rgb(12 12 14 / 0.07);
+  --primary: 12 12 14;
+  --primary-fg: 255 255 255;
+  --ok: 21 128 61;
+  --ok-soft: 220 252 231;
+  --warn: 161 98 7;
+  --warn-soft: 254 249 195;
+  --code-bg: 18 18 20;
+  --code-fg: 228 228 231;
+  --radius: 0.75rem;
+  --radius-sm: 0.5rem;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --max: 72rem;
+
+  color-scheme: light;
+  font-family:
+    "Inter",
+    "Segoe UI Variable",
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: 8 8 10;
+    --card: 22 22 25;
+    --fg: 244 244 245;
+    --fg-dim: 161 161 170;
+    --fg-muted: 120 120 130;
+    --border: rgb(39 39 42);
+    --hairline: rgb(255 255 255 / 0.07);
+    --fill: rgb(255 255 255 / 0.05);
+    --fill-hover: rgb(255 255 255 / 0.08);
+    --primary: 244 244 245;
+    --primary-fg: 10 10 12;
+    --ok: 134 239 172;
+    --ok-soft: 20 46 31;
+    --warn: 253 224 71;
+    --warn-soft: 48 40 12;
+    --code-bg: 6 6 8;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: 8 8 10;
+  --card: 22 22 25;
+  --fg: 244 244 245;
+  --fg-dim: 161 161 170;
+  --fg-muted: 120 120 130;
+  --border: rgb(39 39 42);
+  --hairline: rgb(255 255 255 / 0.07);
+  --fill: rgb(255 255 255 / 0.05);
+  --fill-hover: rgb(255 255 255 / 0.08);
+  --primary: 244 244 245;
+  --primary-fg: 10 10 12;
+  --ok: 134 239 172;
+  --ok-soft: 20 46 31;
+  --warn: 253 224 71;
+  --warn-soft: 48 40 12;
+  --code-bg: 6 6 8;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  margin: 0;
+  background: rgb(var(--bg));
+  color: rgb(var(--fg));
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+img,
+svg {
+  display: block;
+}
+
+code,
+pre,
+kbd {
+  font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.86em;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.muted {
+  color: rgb(var(--fg-muted));
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 10;
+  background: rgb(var(--card));
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--fg));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: rgb(var(--bg) / 0.86);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 3.6rem;
+  gap: 1rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.logo {
+  width: 24px;
+  height: 24px;
+}
+
+.top-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.top-nav a,
+.theme-toggle {
+  color: rgb(var(--fg-dim));
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 0.4rem 0.7rem;
+  border-radius: var(--radius-sm);
+  transition:
+    background 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+
+.top-nav a:hover,
+.top-nav a[aria-current="page"],
+.theme-toggle:hover {
+  color: rgb(var(--fg));
+  background: var(--fill);
+}
+
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0.45rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 2.6rem;
+  padding: 0 1.1rem;
+  border-radius: var(--radius-sm);
+  font-weight: 550;
+  font-size: 0.92rem;
+  text-decoration: none;
+  background: rgb(var(--primary));
+  color: rgb(var(--primary-fg));
+  border: 1px solid transparent;
+  transition:
+    opacity 0.15s var(--ease),
+    background 0.15s var(--ease);
+}
+
+.btn:hover {
+  opacity: 0.88;
+}
+
+.btn.ghost {
+  background: rgb(var(--card));
+  color: rgb(var(--fg));
+  border-color: var(--border);
+}
+
+.btn.ghost:hover {
+  background: var(--fill-hover);
+  opacity: 1;
+}
+
+.hero {
+  padding: 5.5rem 0 3rem;
+  text-align: center;
+}

@@ -1,8 +1,6 @@
 <script>
   import { api } from "$lib/api";
 
-  // Address + API key of the bridge server a client instance forwards to.
-  // Used by the welcome wizard and the "Bridge server" page.
   let { initialUrl = "", keySaved = false, onsaved, compact = false } = $props();
 
   let url = $state(initialUrl);

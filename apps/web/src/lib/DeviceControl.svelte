@@ -11,7 +11,6 @@
     type DeviceWithState,
   } from "./deviceState.ts";
 
-  /** Compact inline control for a device: switch, blind buttons or a thermostat stepper. */
   let { device, slider = false }: { device: DeviceWithState; slider?: boolean } = $props();
 
   const category = $derived(categoryOf(device));

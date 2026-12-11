@@ -21,13 +21,9 @@ export interface ServerOptions {
   port?: number;
   webDir?: string;
   devOrigin?: string;
-  /** server (default) or client of another bridge instance. Env: GIRA_HS_MODE. */
   mode?: InstanceMode;
-  /** Client mode target. Env: GIRA_HS_SERVER_URL, GIRA_HS_SERVER_API_KEY. */
   remote?: { url?: string; apiKey?: string };
-  /** Which package runs this server. Env: GIRA_HS_DISTRIBUTION (e.g. home-assistant). */
   distribution?: HostDistribution;
-  /** Standalone HomeKit bridge. Defaults to on for the standalone distribution only. */
   homekit?: boolean;
 }
 
@@ -79,8 +75,6 @@ export async function startServer(
     (process.env.GIRA_HS_HOMEKIT === "0" ? false : distribution === "standalone");
   const host = new GiraProductHost({
     dataDir: options.dataDir ?? defaultDataDir(here),
-    // Left undefined unless given explicitly: the host then resolves
-    // GIRA_HS_BIND / GIRA_HS_HTTP_PORT, then the saved settings, then defaults.
     bind: options.bind,
     port: options.port,
     webDir:
@@ -113,7 +107,6 @@ export async function startServer(
 }
 
 function registerHomeKit(host: GiraProductHost, version: string): void {
-  // Works in both modes: local runtime as server, bridge server as client.
   const source = new PlatformBridgeSource(host, "homekit");
   const homekit = new HomeKitBridge({
     source,

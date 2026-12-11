@@ -1,6 +1,6 @@
 {
   "name": "@gira-hs/project-parser",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "QuadClient XML project parser with visibility and connect resolution.",
   "files": [
     "dist",

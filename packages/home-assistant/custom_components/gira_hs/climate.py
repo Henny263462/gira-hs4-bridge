@@ -1,5 +1,3 @@
-"""Room temperature controllers (setpoint + actual temperature)."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -13,12 +11,10 @@ from . import GiraConfigEntry
 from .entity import GiraEntity, entities_for
 from .mapping import as_float
 
-
 async def async_setup_entry(
     hass: HomeAssistant, entry: GiraConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     async_add_entities(entities_for(entry.runtime_data, "climate", GiraClimate))
-
 
 class GiraClimate(GiraEntity, ClimateEntity):
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
@@ -42,4 +38,4 @@ class GiraClimate(GiraEntity, ClimateEntity):
             await self.write("target", float(temperature))
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
-        """Only heating is supported; the controller decides when to heat."""
+        pass

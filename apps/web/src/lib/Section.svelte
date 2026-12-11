@@ -1,8 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  // Settings card in the Vercel/GitHub style: title + one-line description,
-  // body, and an optional footer bar that holds the hint and the save action.
   let {
     title,
     description = "",

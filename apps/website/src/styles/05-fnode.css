@@ -1,0 +1,246 @@
+.platform .tile-logo {
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 0.8rem;
+}
+
+.badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  color: rgb(var(--fg-dim));
+}
+
+.badge.solid {
+  background: rgb(var(--primary));
+  color: rgb(var(--primary-fg));
+  border-color: transparent;
+}
+
+.card .more {
+  margin-top: auto;
+  padding-top: 0.6rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.diagram {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: rgb(var(--card));
+  padding: 1.25rem;
+}
+
+.seg {
+  display: inline-flex;
+  background: var(--fill);
+  border-radius: 0.65rem;
+  padding: 0.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.seg button {
+  border: 0;
+  background: none;
+  color: rgb(var(--fg-dim));
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 550;
+  padding: 0.45rem 1rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.seg button[aria-selected="true"] {
+  background: rgb(var(--card));
+  color: rgb(var(--fg));
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.12),
+    0 0 0 1px var(--border);
+}
+
+.diagram-panel {
+  animation: feed-in 0.4s var(--ease);
+}
+
+.flowmap {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0.5rem 0 0.25rem;
+}
+
+.fnode {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  text-align: center;
+  border: 1px solid var(--border);
+  background: rgb(var(--bg));
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  font-size: 0.85rem;
+}
+
+.fnode small {
+  color: rgb(var(--fg-muted));
+  font-size: 0.72rem;
+}
+
+.hs-ico {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.65rem;
+  background:
+    linear-gradient(rgb(var(--bg)) 0 0) 50% 32% / 60% 2px no-repeat,
+    linear-gradient(rgb(var(--bg)) 0 0) 50% 52% / 60% 2px no-repeat,
+    linear-gradient(rgb(var(--bg)) 0 0) 50% 72% / 60% 2px no-repeat,
+    rgb(var(--fg));
+}
+
+.fnode.big {
+  flex: 1 1 18rem;
+  max-width: 24rem;
+  align-items: stretch;
+  text-align: left;
+  border: 1.5px solid rgb(var(--fg) / 0.7);
+  background: rgb(var(--card));
+  box-shadow: 0 20px 50px -30px rgb(0 0 0 / 0.35);
+}
+
+.big-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+}
+
+.inner-title {
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgb(var(--fg-muted));
+  margin-top: 0.4rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.chips span {
+  font-size: 0.74rem;
+  font-weight: 550;
+  background: var(--fill-hover);
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.5rem;
+}
+
+.cycle-logo {
+  display: inline-grid;
+  transition:
+    opacity 0.3s var(--ease),
+    transform 0.3s var(--ease);
+}
+
+.cycle-logo.swap {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.wire {
+  position: relative;
+  flex: 1 1 3rem;
+  min-width: 3rem;
+  height: 2px;
+  background-image: linear-gradient(90deg, rgb(var(--fg) / 0.55) 50%, transparent 50%);
+  background-size: 12px 2px;
+  animation: flow 0.8s linear infinite;
+}
+
+.wire.api {
+  height: 3px;
+  background-image: linear-gradient(90deg, #18bcf2 50%, transparent 50%);
+  background-size: 14px 3px;
+}
+
+.wire span {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: rgb(var(--fg-muted));
+}
+
+@keyframes flow {
+  to {
+    background-position-x: 12px;
+  }
+}
+
+.fstack {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: relative;
+}
+
+.fstack::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 1.4rem;
+  bottom: 1.4rem;
+  width: 3px;
+  background: #18bcf2;
+  border-radius: 2px;
+}
+
+.fnode.client {
+  flex-direction: row;
+  text-align: left;
+  gap: 0.6rem;
+  padding: 0.55rem 0.8rem 0.55rem 0.6rem;
+  margin-left: 0.9rem;
+}
+
+.fnode.client .tile-logo {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.5rem;
+}
+
+.fnode.client b {
+  display: block;
+  font-size: 0.82rem;
+}
+
+.diagram-note {
+  margin: 1.25rem 0 0;
+  color: rgb(var(--fg-dim));
+  font-size: 0.92rem;
+  max-width: 48rem;
+}
+
+.bento {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.bento .wide {
+  grid-column: span 2;
+}

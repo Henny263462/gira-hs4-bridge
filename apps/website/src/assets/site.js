@@ -1,10 +1,7 @@
-// Theme toggle, copy buttons and the landing page animations.
-// Every page works without this script; it only adds motion and convenience.
 (() => {
   const root = document.documentElement;
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Theme -------------------------------------------------------------------
   const dark = () =>
     root.dataset.theme
       ? root.dataset.theme === "dark"
@@ -17,7 +14,6 @@
     } catch {}
   });
 
-  // Copy buttons ------------------------------------------------------------
   for (const pre of document.querySelectorAll("pre")) {
     const button = document.createElement("button");
     button.type = "button";
@@ -35,7 +31,6 @@
     pre.append(button);
   }
 
-  // Helpers -----------------------------------------------------------------
   const every = (ms, fn) => {
     if (calm) return;
     let timer = setInterval(() => fn(), ms);
@@ -57,10 +52,8 @@
     return items;
   };
 
-  // Histogram in the feature grid
   bars(document.querySelector("[data-histo]"), 48, 0.3);
 
-  // Mode diagram ------------------------------------------------------------
   const diagram = document.querySelector("[data-diagram]");
   if (diagram) {
     const tabs = diagram.querySelectorAll("[data-mode]");
@@ -96,7 +89,6 @@
     });
   }
 
-  // Event terminal ----------------------------------------------------------
   const term = document.querySelector("[data-term]");
   const events = [
     ["state", '{ ko: "2242", value: 1, source: "live" }'],

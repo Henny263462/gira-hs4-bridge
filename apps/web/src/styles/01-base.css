@@ -1,0 +1,249 @@
+:root {
+  --bg: 250 250 250;
+  --panel: 255 255 255;
+  --card: 255 255 255;
+  --card-hover: 248 248 250;
+  --line: 0 0 0;
+  --line-a: 0.08;
+  --line-strong: 212 212 216;
+  --fg: 12 12 14;
+  --fg-dim: 92 92 102;
+  --fg-muted: 146 146 156;
+  --primary: 12 12 14;
+  --primary-fg: 255 255 255;
+  --subtle: 0 0 0;
+  --brand: 12 12 14;
+
+  --glass: rgb(255 255 255);
+  --glass-strong: rgb(255 255 255);
+  --glass-hover: rgb(247 247 248);
+  --glass-border: rgb(228 228 231);
+  --glass-edge: rgb(228 228 231);
+  --glass-shadow: none;
+  --fill: rgb(12 12 14 / 0.045);
+  --fill-hover: rgb(12 12 14 / 0.07);
+  --hairline: rgb(12 12 14 / 0.08);
+
+  --ok: 21 128 61;
+  --ok-solid: 34 197 94;
+  --ok-soft: 220 252 231;
+  --ok-line: 187 247 208;
+  --warn: 161 98 7;
+  --warn-solid: 234 179 8;
+  --warn-soft: 254 249 195;
+  --warn-line: 253 230 138;
+  --danger: 185 28 28;
+  --danger-solid: 239 68 68;
+  --danger-soft: 254 226 226;
+  --danger-line: 254 202 202;
+  --info: 63 63 70;
+  --info-soft: 244 244 245;
+  --info-line: 228 228 231;
+
+  --series-1: 24 24 27;
+
+  --code-bg: 18 18 20;
+  --code-fg: 228 228 231;
+
+  --radius: 0.75rem;
+  --radius-sm: 0.5rem;
+  --shadow: none;
+  --shadow-pop: 0 16px 40px -12px rgb(15 15 20 / 0.18);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --press: cubic-bezier(0.2, 0, 0.2, 1);
+  --sidebar-w: 15.5rem;
+  --blur: none;
+
+  color-scheme: light;
+  font-family: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font-optical-sizing: auto;
+}
+
+.dark {
+  --bg: 8 8 10;
+  --panel: 18 18 21;
+  --card: 22 22 25;
+  --card-hover: 30 30 34;
+  --line: 255 255 255;
+  --line-a: 0.08;
+  --line-strong: 63 63 70;
+  --fg: 244 244 245;
+  --fg-dim: 161 161 170;
+  --fg-muted: 113 113 122;
+  --primary: 244 244 245;
+  --primary-fg: 10 10 12;
+  --subtle: 255 255 255;
+  --brand: 244 244 245;
+
+  --glass: rgb(17 17 19);
+  --glass-strong: rgb(17 17 19);
+  --glass-hover: rgb(24 24 27);
+  --glass-border: rgb(39 39 42);
+  --glass-edge: rgb(39 39 42);
+  --glass-shadow: none;
+  --fill: rgb(255 255 255 / 0.05);
+  --fill-hover: rgb(255 255 255 / 0.08);
+  --hairline: rgb(255 255 255 / 0.07);
+
+  --ok: 134 239 172;
+  --ok-solid: 74 222 128;
+  --ok-soft: 20 46 31;
+  --ok-line: 28 77 49;
+  --warn: 253 224 71;
+  --warn-solid: 250 204 21;
+  --warn-soft: 48 40 12;
+  --warn-line: 92 74 18;
+  --danger: 252 165 165;
+  --danger-solid: 248 113 113;
+  --danger-soft: 54 22 22;
+  --danger-line: 105 35 35;
+  --info: 212 212 216;
+  --info-soft: 39 39 42;
+  --info-line: 63 63 70;
+
+  --series-1: 228 228 231;
+
+  --code-bg: 6 6 8;
+  --code-fg: 228 228 231;
+  --shadow-pop: 0 28px 64px -16px rgb(0 0 0 / 0.75);
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+html {
+  font-size: 15px;
+}
+
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--fg));
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: rgb(var(--fg) / 0.16);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--fg) / 0.18) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--fg) / 0.16);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--fg) / 0.3);
+  background-clip: content-box;
+}
+
+.glass,
+.card,
+.sidebar,
+.banner,
+.filter-bar,
+.tabs,
+.topbar {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+
+.shell {
+  display: flex;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  width: 100%;
+}
+
+.page-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.main {
+  width: 100%;
+  max-width: 112rem;
+  margin: 0 auto;
+  padding: 1.75rem 2.25rem 4rem;
+  min-width: 0;
+}
+
+.page-enter {
+  animation: page-in 320ms var(--ease);
+}
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 50;
+  width: min(100vw - 3rem, var(--sidebar-w));
+  display: flex;
+  flex-direction: column;
+  background: var(--glass-strong);
+  border-width: 0 1px 0 0;
+  border-radius: 0;
+  transform: translateX(-100%);
+  transition: transform 0.32s var(--ease);
+}
+
+.sidebar.open {
+  transform: translateX(0);
+}

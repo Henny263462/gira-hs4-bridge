@@ -1,4 +1,4 @@
-# @gira-hs/mcp
+# gira-hs-mcp
 
 [Model Context Protocol](https://modelcontextprotocol.io) server for the
 [Gira HomeServer Bridge](https://henny263462.github.io/gira-hs4-bridge/). It lets AI
@@ -10,7 +10,7 @@ scoped bridge API key.
   "mcpServers": {
     "gira": {
       "command": "npx",
-      "args": ["-y", "@gira-hs/mcp"],
+      "args": ["-y", "gira-hs-mcp"],
       "env": {
         "GIRA_HS_URL": "http://bridge.local:8787",
         "GIRA_HS_API_KEY": "gira_…"

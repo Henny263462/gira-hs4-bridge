@@ -72,8 +72,8 @@ Eingebettete Integrationen werden explizit registriert, nicht aus `mode === "hom
 | `@gira-hs/runtime`          | Session, Scan-Generation, State, Writes, Reconnect |
 | `@gira-hs/product-host`     | Auth, API, WS, MCP HTTP, Stores, Web-UI            |
 | `@gira-hs/integration-sdk`  | `BridgeSource`, Adapter-Kontext                    |
-| `@gira-hs/sdk`              | öffentliche HTTP/WS-SDK                            |
-| `@gira-hs/mcp`              | MCP Tools/Resources über BridgeSource              |
+| `gira-hs-sdk`               | öffentliche HTTP/WS-SDK                            |
+| `gira-hs-mcp`               | MCP Tools/Resources über BridgeSource              |
 | `@gira-hs/homekit`          | Standalone HomeKit Bridge (hap-nodejs)             |
 | `@gira-hs/api-contract`     | `/api/v1` DTOs und WS-Events                       |
 | `homebridge-gira-hs`        | HomeKit Dynamic Platform + embedded host           |

@@ -1,5 +1,4 @@
 <script>
-  // Outline icons on a 24px grid in the Lucide style (ISC licensed shapes).
   let { name } = $props();
 </script>
 

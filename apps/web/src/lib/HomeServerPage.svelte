@@ -5,19 +5,10 @@
   import Modal from "$lib/Modal.svelte";
   import PageHeader from "$lib/PageHeader.svelte";
   import Section from "$lib/Section.svelte";
-
-  const empty = {
-    id: "",
-    name: "Home",
-    host: "",
-    port: 443,
-    username: "",
-    password: "",
-    fingerprint: "",
-    useSystemCa: false,
-    restEnabled: false,
-    designId: "",
-  };
+  import SectionHint from "$lib/SectionHint.svelte";
+  import HomeServerAdvanced from "./HomeServerAdvanced.svelte";
+  import HomeServerCertificate from "./HomeServerCertificate.svelte";
+  import { connectionBody, emptyForm as empty, formFromConnection, scanAgo as ago } from "./homeServerForm.ts";
 
   let connections = $state([]);
   let loaded = $state(false);
@@ -48,32 +39,8 @@
     form.host.trim() && form.username.trim() && (form.id || form.password) && Number(form.port) > 0,
   );
 
-  const ago = (value) => {
-    if (!value) return "never";
-    const seconds = Math.max(0, Math.round((Date.now() - new Date(value).getTime()) / 1000));
-    if (seconds < 60) return "just now";
-    if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
-    return new Date(value).toLocaleDateString();
-  };
-
-  function fromConnection(item) {
-    return {
-      id: item.id,
-      name: item.name,
-      host: item.host,
-      port: item.port,
-      username: item.username,
-      password: "",
-      fingerprint: item.tls?.fingerprintSha256 ?? "",
-      useSystemCa: Boolean(item.tls?.useSystemCa),
-      restEnabled: Boolean(item.rest?.enabled),
-      designId: item.designId ?? "",
-    };
-  }
-
   function select(item) {
-    const next = item ? fromConnection(item) : { ...empty };
+    const next = item ? formFromConnection(item) : { ...empty };
     form = { ...next };
     original = { ...next };
     certSubject = "";
@@ -84,21 +51,6 @@
   function discard() {
     form = { ...original };
     message = { section: "", kind: "ok", text: "" };
-  }
-
-  function body() {
-    return {
-      id: form.id || undefined,
-      name: form.name,
-      host: form.host.trim(),
-      port: Number(form.port),
-      username: form.username.trim(),
-      password: form.password,
-      tls: { fingerprintSha256: form.fingerprint || undefined, useSystemCa: form.useSystemCa || undefined },
-      rest: { enabled: form.restEnabled },
-      primary: true,
-      designId: form.designId.trim() || undefined,
-    };
   }
 
   function fail(section, error) {
@@ -132,7 +84,7 @@
     busy = "test";
     message = { section: "", kind: "ok", text: "" };
     try {
-      const result = await api("/api/v1/connections/test", { method: "POST", body: JSON.stringify(body()) });
+      const result = await api("/api/v1/connections/test", { method: "POST", body: JSON.stringify(connectionBody(form)) });
       candidateDesignIds = [];
       if (result.designId) form.designId = result.designId;
       message = {
@@ -151,7 +103,7 @@
     busy = `save-${section}`;
     message = { section: "", kind: "ok", text: "" };
     try {
-      const result = await api("/api/v1/connections", { method: "PUT", body: JSON.stringify(body()) });
+      const result = await api("/api/v1/connections", { method: "PUT", body: JSON.stringify(connectionBody(form)) });
       await load(result.id);
       message = { section, kind: "ok", text: "Saved and connected" };
       void loadDiagnostics();
@@ -231,14 +183,6 @@
   });
 </script>
 
-{#snippet hint(section, fallback)}
-  {#if message.section === section && message.text}
-    <span class="sec-hint" class:error={message.kind === "error"} class:ok={message.kind === "ok"}>{message.text}</span>
-  {:else}
-    <span class="sec-hint">{dirty[section] ? "Unsaved changes" : fallback}</span>
-  {/if}
-{/snippet}
-
 <PageHeader
   title="HomeServer"
   description={isNew ? "Connect the bridge to your Gira HomeServer 4." : "Connection, certificate and project of your Gira HomeServer."}
@@ -298,70 +242,42 @@
         </label>
       </div>
       {#snippet footer()}
-        {@render hint("connection", "Test checks the login without saving.")}
+        <SectionHint {message} section="connection" dirty={dirty.connection} fallback="Test checks the login without saving." />
         <button class="btn ghost compact" class:loading={busy === "test"} disabled={Boolean(busy) || !canSave} onclick={test}>Test</button>
         <button class="btn compact" class:loading={busy === "save-connection"} disabled={Boolean(busy) || !canSave || (!isNew && !anyDirty)} onclick={() => save("connection")}>{isNew ? "Connect" : "Save"}</button>
       {/snippet}
     </Section>
 
-    <Section
-      title="Certificate"
-      description="The HomeServer uses a self-signed certificate. Pinning its fingerprint protects the login."
-      busy={busy === "probe" || busy === "save-security"}
-    >
-      <label class="field">
-        <span>SHA-256 fingerprint</span>
-        <div class="input-action">
-          <input class="mono" bind:value={form.fingerprint} placeholder="Read automatically on first connect" spellcheck="false" />
-          <button class="btn ghost compact" class:loading={busy === "probe"} type="button" disabled={Boolean(busy)} onclick={readCertificate}>Read</button>
-        </div>
-      </label>
-      {#if certSubject}<p class="muted small">{certSubject}</p>{/if}
-      <label class="check-line">
-        <input type="checkbox" bind:checked={form.useSystemCa} />
-        <span><strong>Trust system certificates</strong><small>Only if the HomeServer has a certificate from a trusted authority.</small></span>
-      </label>
-      {#snippet footer()}
-        {@render hint("security", form.fingerprint ? "Fingerprint pinned" : "Not pinned yet")}
-        {#if dirty.security && !isNew}
-          <button class="btn ghost compact" disabled={Boolean(busy)} onclick={discard}>Discard</button>
-          <button class="btn compact" class:loading={busy === "save-security"} disabled={Boolean(busy) || !canSave} onclick={() => save("security")}>Save</button>
-        {/if}
-      {/snippet}
-    </Section>
+    <HomeServerCertificate
+      bind:form
+      {busy}
+      {message}
+      dirty={dirty.security}
+      {isNew}
+      {canSave}
+      {certSubject}
+      onread={readCertificate}
+      onsave={save}
+      ondiscard={discard}
+    />
 
-    <Section title="Advanced" description="Only needed for unusual projects." busy={busy === "save-advanced"}>
-      <div class="form-grid">
-        <label class="field"><span>Display name</span><input bind:value={form.name} /></label>
-        <label class="field"><span>QuadClient design ID</span><input bind:value={form.designId} placeholder="Automatic" spellcheck="false" /></label>
-      </div>
-      {#if candidateDesignIds.length}
-        <div class="field">
-          <span>The project contains several designs — pick one</span>
-          <div class="chips">
-            {#each candidateDesignIds as id (id)}
-              <button type="button" class="chip" aria-pressed={form.designId === id} onclick={() => (form.designId = id)}>Design {id}</button>
-            {/each}
-          </div>
-        </div>
-      {/if}
-      <label class="check-line">
-        <input type="checkbox" bind:checked={form.restEnabled} />
-        <span><strong>REST API v2 enrichment</strong><small>Reads extra metadata if the HomeServer has the REST API enabled.</small></span>
-      </label>
-      {#snippet footer()}
-        {@render hint("advanced", diag.designId ? `Using design ${diag.designId} (${diag.designSource ?? "auto"})` : "Defaults work for most projects.")}
-        {#if dirty.advanced && !isNew}
-          <button class="btn ghost compact" disabled={Boolean(busy)} onclick={discard}>Discard</button>
-          <button class="btn compact" class:loading={busy === "save-advanced"} disabled={Boolean(busy) || !canSave} onclick={() => save("advanced")}>Save</button>
-        {/if}
-      {/snippet}
-    </Section>
+    <HomeServerAdvanced
+      bind:form
+      {busy}
+      {message}
+      dirty={dirty.advanced}
+      {isNew}
+      {canSave}
+      {candidateDesignIds}
+      {diag}
+      onsave={save}
+      ondiscard={discard}
+    />
 
     {#if !isNew}
       <Section title="Remove connection" description="Devices disappear from HomeKit and every integration until you connect again." danger>
         {#snippet footer()}
-          {@render hint("danger", "This cannot be undone.")}
+          <SectionHint {message} section="danger" fallback="This cannot be undone." />
           <button class="btn danger compact" onclick={() => (confirmDelete = true)}>Remove…</button>
         {/snippet}
       </Section>

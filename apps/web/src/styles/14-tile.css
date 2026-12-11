@@ -1,0 +1,248 @@
+.block + .block {
+  margin-top: 1.75rem;
+}
+
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2rem;
+  margin-bottom: 0.65rem;
+}
+
+.block-head h2,
+.block-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.card-title {
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.flag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--fill);
+  color: rgb(var(--fg-dim));
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.flag.on {
+  background: rgb(var(--fg));
+  color: rgb(var(--primary-fg));
+}
+
+.flag.warn {
+  background: rgb(var(--warn-soft));
+  color: rgb(var(--warn));
+}
+
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  background: var(--glass);
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.tile:hover {
+  border-color: rgb(var(--fg) / 0.22);
+}
+
+.tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.1rem;
+}
+
+.tile-icon,
+.cell-icon,
+.device-head-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  color: rgb(var(--fg-dim));
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.tile.on .tile-icon,
+.device-head-icon.on {
+  background: rgb(var(--fg));
+  color: rgb(var(--primary-fg));
+}
+
+.tile.alert .tile-icon {
+  background: rgb(var(--warn-soft));
+  color: rgb(var(--warn));
+}
+
+.device-icon {
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.tile-text strong {
+  overflow: hidden;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-text span {
+  overflow: hidden;
+  color: rgb(var(--fg-muted));
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile.on .tile-text span {
+  color: rgb(var(--fg));
+}
+
+.tile.alert .tile-text span {
+  color: rgb(var(--warn));
+}
+
+.tile-slider {
+  margin-top: -0.2rem;
+}
+
+.dc {
+  display: flex;
+  align-items: center;
+}
+
+.dc-group {
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+}
+
+.dc-group.busy,
+.switch.busy {
+  opacity: 0.6;
+}
+
+.dc-btn {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.7rem;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: rgb(var(--fg-dim));
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.dc-btn:hover:not(:disabled) {
+  background: var(--glass);
+  color: rgb(var(--fg));
+}
+
+.dc-btn:active:not(:disabled) {
+  background: rgb(var(--fg));
+  color: rgb(var(--primary-fg));
+}
+
+.dc-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.dc-btn.busy {
+  opacity: 0.5;
+}
+
+.dc-btn svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dc-value {
+  min-width: 3rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+input[type="range"].dc-slider,
+.hero-slider input[type="range"] {
+  width: 100%;
+  height: 0.4rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  appearance: none;
+  background: linear-gradient(
+    to right,
+    rgb(var(--fg)) var(--fill-pct, 0%),
+    var(--fill-hover) var(--fill-pct, 0%)
+  );
+  cursor: pointer;
+}
+
+.hero-slider input[type="range"] {
+  height: 0.6rem;
+}
+
+input[type="range"].dc-slider:focus,
+.hero-slider input[type="range"]:focus {
+  box-shadow: none;
+}

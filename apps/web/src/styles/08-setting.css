@@ -1,0 +1,241 @@
+.bar-value {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-count {
+  font-weight: 600;
+}
+
+.bar-pct {
+  color: rgb(var(--fg-muted));
+  min-width: 2.2rem;
+  text-align: right;
+}
+
+.activity-plot {
+  position: relative;
+  height: 10rem;
+  border-bottom: 1px solid rgb(var(--line-strong));
+  background-image: linear-gradient(var(--hairline) 1px, transparent 1px);
+  background-size: 100% 50%;
+  background-position: 0 -1px;
+}
+
+.activity-ymax {
+  position: absolute;
+  top: -0.1rem;
+  right: 0;
+  font-size: 0.65rem;
+  color: rgb(var(--fg-muted));
+  background: rgb(var(--card));
+  padding-left: 0.25rem;
+  font-variant-numeric: tabular-nums;
+  z-index: 1;
+}
+
+.activity-cols {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.activity-col {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+  min-width: 0;
+}
+
+.activity-col.active {
+  background: rgb(var(--fg) / 0.05);
+}
+
+.activity-bar {
+  display: block;
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: rgb(var(--series-1));
+  transition: height 300ms var(--ease);
+}
+
+.activity-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: rgb(var(--fg-muted));
+  margin-top: 0.3rem;
+}
+
+.chart-tip {
+  position: absolute;
+  bottom: calc(100% + 0.35rem);
+  transform: translateX(-50%);
+  display: grid;
+  gap: 0.05rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.45rem;
+  background: rgb(var(--fg));
+  color: rgb(var(--bg));
+  font-size: 0.72rem;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--shadow-pop);
+  z-index: 5;
+}
+
+.chart-tip small {
+  opacity: 0.7;
+}
+
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.feed li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.75rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 0.8rem;
+  animation: page-in 260ms var(--ease);
+}
+
+.feed li:last-child {
+  border-bottom: 0;
+}
+
+.feed-name {
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+
+.feed-meta {
+  grid-column: 1 / -1;
+  color: rgb(var(--fg-dim));
+  font-size: 0.72rem;
+}
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.settings-section {
+  padding: 0;
+}
+
+.settings-section > header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.15rem 0.85rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.settings-section > header h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.settings-section > header p {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: rgb(var(--fg-dim));
+}
+
+.settings-section .icon-box {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--fill);
+  border: 1px solid var(--hairline);
+  color: rgb(var(--fg-dim));
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.15rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.setting-row:last-child {
+  border-bottom: 0;
+}
+
+.setting-row.stack-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.setting-text {
+  min-width: 0;
+}
+
+.setting-text strong {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+
+.setting-text small {
+  display: block;
+  font-size: 0.76rem;
+  color: rgb(var(--fg-dim));
+  line-height: 1.45;
+  margin-top: 0.1rem;
+}
+
+.setting-control {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.setting-control input,
+.setting-control select {
+  width: auto;
+}
+
+.setting-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.15rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.setting-actions .ok,
+.setting-actions .error {
+  margin: 0;
+}

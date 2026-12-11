@@ -1,6 +1,3 @@
-// Which build of the bridge is serving this UI (standalone, Homebridge, …) and
-// whether it is a server or a client of another bridge instance.
-
 export type InstanceMode = "server" | "client";
 
 export const DISTRIBUTION_NAMES: Record<string, string> = {
@@ -22,7 +19,6 @@ export function setInstance(status: { instanceMode?: InstanceMode; distribution?
   instance.loaded = true;
 }
 
-/** Sidebar subtitle, e.g. "for Homebridge · Client". */
 export function instanceSubtitle(): string {
   const where =
     instance.distribution === "standalone"

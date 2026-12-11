@@ -1,6 +1,6 @@
 # MCP
 
-Paket: `@gira-hs/mcp`. Spricht niemals QC. Pfad: BridgeSource → normalisiertes Modell → Runtime.
+Paket: `gira-hs-mcp`. Spricht niemals QC. Pfad: BridgeSource → normalisiertes Modell → Runtime.
 
 ## Transports
 

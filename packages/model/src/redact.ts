@@ -63,7 +63,6 @@ export function redactQcFields(type: number, fields: string[]): string[] {
     return fields;
   }
   return fields.map((field, index) => {
-    // sessionKey, systemPassword
     if (index === 0 || index === 5) {
       return field ? redactValue(field) : field;
     }

@@ -1,5 +1,4 @@
 <script lang="ts">
-  /** Events per time bucket over the retention window (single series, one axis). */
   let {
     histogram,
     label = "events",
@@ -19,7 +18,6 @@
   const scaleMax = $derived(peak <= 4 ? 4 : niceCeil(peak));
   const total = $derived(values.reduce((sum, value) => sum + value, 0));
 
-  // Axis ticks on full hours, roughly every 2 h for a 12 h window.
   const ticks = $derived.by(() => {
     const span = values.length * bucketMs;
     const step = span > 8 * 3_600_000 ? 2 * 3_600_000 : span > 3 * 3_600_000 ? 3_600_000 : 1_800_000;

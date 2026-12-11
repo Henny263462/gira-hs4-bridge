@@ -1,6 +1,6 @@
 {
-  "name": "@gira-hs/sdk",
-  "version": "0.1.0",
+  "name": "gira-hs-sdk",
+  "version": "0.1.1",
   "description": "Public SDK for the Gira HomeServer Bridge HTTP and WebSocket API.",
   "keywords": [
     "api-client",

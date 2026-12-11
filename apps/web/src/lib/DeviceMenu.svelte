@@ -13,7 +13,6 @@
   const canSwitch = $derived(Boolean(power?.writable) && connection.status === "ready");
   const lit = $derived(device ? isOn(device) : false);
 
-  // Keep the menu inside the viewport once its size is known.
   $effect(() => {
     if (!deviceMenu.open || !menu) return;
     const { width, height } = menu.getBoundingClientRect();

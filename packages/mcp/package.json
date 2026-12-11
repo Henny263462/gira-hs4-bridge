@@ -1,6 +1,6 @@
 {
-  "name": "@gira-hs/mcp",
-  "version": "0.1.0",
+  "name": "gira-hs-mcp",
+  "version": "0.1.1",
   "description": "MCP server for the Gira HomeServer Bridge: lets AI assistants read and switch Gira devices.",
   "keywords": [
     "ai",
@@ -52,9 +52,9 @@
   "devDependencies": {
     "@gira-hs/api-contract": "workspace:*",
     "@gira-hs/integration-sdk": "workspace:*",
-    "@gira-hs/sdk": "workspace:*",
     "@types/node": "catalog:",
     "@types/ws": "catalog:",
+    "gira-hs-sdk": "workspace:*",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"

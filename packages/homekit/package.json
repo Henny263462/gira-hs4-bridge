@@ -1,6 +1,6 @@
 {
   "name": "@gira-hs/homekit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Standalone HomeKit bridge for the Gira product host. Not used inside Homebridge.",
   "files": [
     "dist",

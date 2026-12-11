@@ -86,11 +86,6 @@ function rawText(data: RawData): string {
     : Buffer.from(new Uint8Array(data)).toString("utf8");
 }
 
-/**
- * Client mode: the browser stays connected to this instance while events come
- * from the server instance. Reconnects every few seconds and reports the
- * outage as a disconnected status so the UI shows it.
- */
 function relayToServer(socket: WebSocket, instance: InstanceControl): void {
   let upstream: WebSocket | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
@@ -135,7 +130,6 @@ function relayToServer(socket: WebSocket, instance: InstanceControl): void {
     ws.on("message", (data) => send(rawText(data)));
     ws.on("error", () => undefined);
     ws.on("close", () => {
-      // A replaced connection (server changed) must not schedule a second one.
       if (upstream !== ws) return;
       upstream = undefined;
       reportDown();

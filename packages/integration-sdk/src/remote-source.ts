@@ -1,4 +1,4 @@
-import { createGiraClient, type GiraClient, type GiraClientOptions } from "@gira-hs/sdk";
+import { createGiraClient, type GiraClient, type GiraClientOptions } from "gira-hs-sdk";
 import type { SemanticType } from "@gira-hs/model";
 import type {
   BridgeDevice,

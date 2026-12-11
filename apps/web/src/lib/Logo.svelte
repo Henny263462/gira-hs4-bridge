@@ -1,9 +1,4 @@
 <script lang="ts">
-  /**
-   * Monochrome brand mark: a solid house with a hub cut out of its centre and
-   * a link running through both walls. Drawn in currentColor, so it is black
-   * in the light theme and white in the dark theme.
-   */
   let { size = 28, class: className = "" }: { size?: number; class?: string } = $props();
   const id = $props.id();
 </script>

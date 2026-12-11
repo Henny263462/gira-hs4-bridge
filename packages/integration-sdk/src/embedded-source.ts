@@ -11,7 +11,6 @@ import { toBridgeDevice, toBridgeRoom } from "./bridge-source.ts";
 export interface EmbeddedBridgeAccess {
   getRuntime(): GiraRuntime | undefined;
   subscribe(listener: (event: RuntimeEvent) => void): () => void;
-  /** Recorded in the activity history as the source of writes, e.g. "homekit". */
   origin?: string;
 }
 

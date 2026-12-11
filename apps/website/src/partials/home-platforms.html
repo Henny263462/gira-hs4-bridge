@@ -1,0 +1,55 @@
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">Platforms</span>
+      <h2>Pick your platform</h2>
+      <p>
+        Every package ships the full web UI. Run it as the server, or as a client of your standalone
+        server.
+      </p>
+    </div>
+    <div class="grid platforms">
+      <a class="card platform" href="docs/standalone.html">
+        <div class="platform-head">{{tile:homekit}}<span class="badge solid">Server</span></div>
+        <h3>Standalone &amp; Apple Home</h3>
+        <p>
+          The full server on its own, with a built-in HomeKit bridge. Docker or Node.js. The natural
+          server for all your clients.
+        </p>
+        <code class="one">docker run --network host ghcr.io/henny263462/gira-hs-bridge</code>
+        <span class="more">Standalone guide →</span>
+      </a>
+      <a class="card platform" href="docs/homebridge.html">
+        <div class="platform-head">
+          {{tile:homebridge}}<span class="badge">Server or client</span>
+        </div>
+        <h3>Homebridge</h3>
+        <p>Lights, blinds, thermostats and sensors in Apple Home through Homebridge.</p>
+        <code class="one">npm install -g homebridge-gira-hs</code>
+        <span class="more">Homebridge guide →</span>
+      </a>
+      <a class="card platform" href="docs/home-assistant.html">
+        <div class="platform-head">
+          {{tile:homeassistant}}<span class="badge">Server or client</span>
+        </div>
+        <h3>Home Assistant</h3>
+        <p>
+          An add-on with the web UI, plus the <code>gira_hs</code> integration with live entities.
+        </p>
+        <code class="one">github.com/Henny263462/gira-hs4-bridge</code>
+        <span class="more">Home Assistant guide →</span>
+      </a>
+      <a class="card platform" href="docs/iobroker.html">
+        <div class="platform-head">
+          {{tile:iobroker}}<span class="badge">Server or client</span>
+        </div>
+        <h3>ioBroker</h3>
+        <p>
+          Devices become ioBroker states with proper roles. Write a state and the light switches.
+        </p>
+        <code class="one">npm install iobroker.gira-hs</code>
+        <span class="more">ioBroker guide →</span>
+      </a>
+    </div>
+  </div>
+</section>

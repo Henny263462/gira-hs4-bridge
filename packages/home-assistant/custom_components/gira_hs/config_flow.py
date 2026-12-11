@@ -1,5 +1,3 @@
-"""Config flow: address of a Gira Bridge and an API key."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -13,7 +11,6 @@ from .api import GiraAuthError, GiraBridgeClient, GiraBridgeError, normalize_url
 from .const import CONF_API_KEY, CONF_URL, DOMAIN
 
 SCHEMA = vol.Schema({vol.Required(CONF_URL): str, vol.Required(CONF_API_KEY): str})
-
 
 class GiraConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1

@@ -1,0 +1,51 @@
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">Developers</span>
+      <h2>Build on your HomeServer</h2>
+      <p>
+        Any Node.js app can read and switch devices through the bridge. AI assistants connect over
+        MCP.
+      </p>
+    </div>
+    <div class="dev-grid">
+      <pre><code>import { createGiraClient } from "gira-hs-sdk";
+
+const gira = createGiraClient({
+  baseUrl: "http://bridge.local:8787",
+  apiKey: process.env.GIRA_API_KEY,
+});
+
+await gira.devices.setCapability("hs:device:102", "brightness", 60);
+
+gira.events.subscribe((event) =&gt; {
+  console.log(event.type, event.payload);
+});</code></pre>
+      <div class="terminal" aria-label="Example event output">
+        <div class="term-bar"><span></span><span></span><span></span><em>node app.mjs</em></div>
+        <ol class="term" data-term>
+          <li><span class="t-type">connection</span> { status: "ready" }</li>
+          <li>
+            <span class="t-type">activity</span> { deviceId: "hs:device:102", capability:
+            "brightness", value: 60, origin: "api" }
+          </li>
+        </ol>
+      </div>
+    </div>
+    <div class="dev-links">
+      <a class="card mini" href="docs/sdk.html#sdk"
+        >{{tile:typescript}}<span><b>TypeScript SDK</b><small>gira-hs-sdk</small></span></a
+      >
+      <a class="card mini" href="docs/sdk.html"
+        >{{tile:nodejs}}<span
+          ><b>REST API</b><small>OpenAPI at /api/v1/openapi.json</small></span
+        ></a
+      >
+      <a class="card mini" href="docs/sdk.html#mcp"
+        >{{tile:mcp}}<span
+          ><b>MCP server</b><small>gira-hs-mcp for Claude, Cursor and others</small></span
+        ></a
+      >
+    </div>
+  </div>
+</section>

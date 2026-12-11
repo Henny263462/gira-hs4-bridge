@@ -6,9 +6,7 @@ export function connectEvents(onEvent: (event: WsEvent) => void): () => void {
   socket.onmessage = (message) => {
     try {
       onEvent(JSON.parse(String(message.data)) as WsEvent);
-    } catch {
-      // ignore malformed events
-    }
+    } catch {}
   };
   return () => socket.close();
 }

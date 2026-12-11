@@ -16,8 +16,8 @@
 <pre><code>curl -H "Authorization: Bearer $GIRA_API_KEY" http://bridge.local:8787/api/v1/devices</code></pre>
 
 <h2 id="sdk">TypeScript SDK</h2>
-<pre><code>npm install @gira-hs/sdk</code></pre>
-<pre><code>import { createGiraClient, GiraApiError } from "@gira-hs/sdk";
+<pre><code>npm install gira-hs-sdk</code></pre>
+<pre><code>import { createGiraClient, GiraApiError } from "gira-hs-sdk";
 
 const gira = createGiraClient({
   baseUrl: "http://bridge.local:8787",
@@ -177,7 +177,7 @@ try {
   "mcpServers": {
     "gira": {
       "command": "npx",
-      "args": ["-y", "@gira-hs/mcp"],
+      "args": ["-y", "gira-hs-mcp"],
       "env": {
         "GIRA_HS_URL": "http://bridge.local:8787",
         "GIRA_HS_API_KEY": "gira_…"

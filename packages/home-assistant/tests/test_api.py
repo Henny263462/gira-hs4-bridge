@@ -1,5 +1,3 @@
-"""API client and entity mapping against a real Gira Bridge (no Home Assistant needed)."""
-
 from __future__ import annotations
 
 import asyncio
@@ -15,7 +13,6 @@ from api import GiraAuthError, GiraBridgeClient, GiraBridgeError, normalize_url 
 from mapping import entity_specs, is_on, value_of  # noqa: E402
 
 from tests.bridge_fixture import BridgeFixture  # noqa: E402
-
 
 class MappingTest(unittest.TestCase):
     def test_normalize_url(self) -> None:
@@ -60,7 +57,6 @@ class MappingTest(unittest.TestCase):
         self.assertTrue(is_on("1"))
         self.assertFalse(is_on(0))
         self.assertIsNone(is_on(None))
-
 
 class ClientTest(unittest.IsolatedAsyncioTestCase):
     @classmethod
@@ -127,7 +123,6 @@ class ClientTest(unittest.IsolatedAsyncioTestCase):
         offline = GiraBridgeClient(self.session, "http://127.0.0.1:1", "x")
         with self.assertRaises(GiraBridgeError):
             await offline.devices()
-
 
 if __name__ == "__main__":
     unittest.main()

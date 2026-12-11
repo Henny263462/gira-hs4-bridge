@@ -1,8 +1,10 @@
 import type { BridgeCapability, BridgeDevice, BridgeSource } from "@gira-hs/integration-sdk";
 import { createLogger, type Logger } from "@gira-hs/model";
 import { GiraProductHost, PlatformBridgeSource, type InstanceMode } from "@gira-hs/product-host";
+import { capabilityKey, safeId, stateSpec, type StateSpec, type StateValue } from "./state-spec.ts";
 
-/** Settings from the instance config (admin/jsonConfig.json → native). */
+export { safeId, stateSpec } from "./state-spec.ts";
+
 export interface GiraNativeConfig {
   mode?: InstanceMode;
   webPort?: number;
@@ -11,9 +13,6 @@ export interface GiraNativeConfig {
   serverApiKey?: string;
 }
 
-type StateValue = string | number | boolean | null;
-
-/** The part of @iobroker/adapter-core this adapter uses; kept small for tests. */
 export interface IoBrokerApi {
   readonly namespace: string;
   readonly log: {
@@ -29,186 +28,14 @@ export interface IoBrokerApi {
   delObjectAsync(id: string, options?: { recursive?: boolean }): Promise<unknown>;
 }
 
-interface StateSpec {
-  type: "boolean" | "number" | "string" | "mixed";
-  role: string;
-  read: boolean;
-  write: boolean;
-  unit?: string;
-  min?: number;
-  max?: number;
-  states?: Record<string, string>;
-  name: string;
-  /** ioBroker value → bridge value. */
-  toBridge?: (value: StateValue) => string | number | boolean;
-  /** Bridge value → ioBroker value. */
-  fromBridge?: (value: unknown) => StateValue;
-}
-
-const truthy = (value: unknown): boolean =>
-  typeof value === "number"
-    ? value !== 0
-    : typeof value === "boolean"
-      ? value
-      : ["1", "true", "on", "yes"].includes(String(value).toLowerCase());
-
-const numeric = (value: unknown): number | null => {
-  const parsed = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-};
-
-const bool = { toBridge: (value: StateValue) => (truthy(value) ? 1 : 0), fromBridge: truthy };
-const num = {
-  toBridge: (value: StateValue) => Number(value),
-  fromBridge: (value: unknown) => numeric(value),
-};
-
-/** ioBroker roles follow the type-detector conventions so VIS/Alexa/… pick them up. */
-export function stateSpec(
-  device: BridgeDevice,
-  capability: BridgeCapability,
-): StateSpec | undefined {
-  const write = capability.writable;
-  switch (capability.kind) {
-    case "on":
-      return {
-        ...bool,
-        name: "Power",
-        type: "boolean",
-        role:
-          device.semanticType === "light" || device.semanticType === "dimmer"
-            ? "switch.light"
-            : "switch",
-        read: true,
-        write,
-      };
-    case "binary":
-      return {
-        ...bool,
-        name: "Switch",
-        type: "boolean",
-        role: write ? "switch" : "sensor",
-        read: true,
-        write,
-      };
-    case "brightness":
-      return {
-        ...num,
-        name: "Brightness",
-        type: "number",
-        role: "level.dimmer",
-        unit: "%",
-        min: 0,
-        max: 100,
-        read: true,
-        write,
-      };
-    case "position":
-      // The HomeServer moves the blind by direction: 0 = up, 1 = down.
-      return {
-        ...bool,
-        name: "Direction",
-        type: "boolean",
-        role: "switch",
-        states: { false: "Up", true: "Down" },
-        read: true,
-        write,
-      };
-    case "tilt":
-      return {
-        name: "Stop",
-        type: "boolean",
-        role: "button.stop",
-        read: false,
-        write,
-        toBridge: () => 1,
-      };
-    case "target_temperature":
-      return {
-        ...num,
-        name: "Setpoint",
-        type: "number",
-        role: "level.temperature",
-        unit: "°C",
-        read: true,
-        write,
-      };
-    case "current_temperature":
-      return {
-        ...num,
-        name: "Temperature",
-        type: "number",
-        role: "value.temperature",
-        unit: "°C",
-        read: true,
-        write: false,
-      };
-    case "contact":
-      return {
-        ...bool,
-        name: "Open",
-        type: "boolean",
-        role: "sensor.window",
-        read: true,
-        write: false,
-      };
-    case "numeric":
-      return {
-        ...num,
-        name: "Value",
-        type: "number",
-        role: write ? "level" : "value",
-        read: true,
-        write,
-      };
-    case "scene_recall":
-      return {
-        name: "Recall",
-        type: "number",
-        role: "level",
-        read: false,
-        write,
-        toBridge: (value) => Number(value),
-      };
-    case "momentary":
-      return {
-        name: "Press",
-        type: "boolean",
-        role: "button",
-        read: false,
-        write,
-        toBridge: () => 1,
-      };
-    default:
-      return undefined;
-  }
-}
-
-/** ioBroker ids may not contain dots, spaces or other special characters. */
-export function safeId(value: string): string {
-  return value.replace(/[^A-Za-z0-9_-]+/g, "_");
-}
-
-function capabilityKey(capability: BridgeCapability, all: BridgeCapability[]): string {
-  // Use the kind (e.g. "on") unless a device has two capabilities of the same kind.
-  const duplicate = all.filter((item) => item.kind === capability.kind).length > 1;
-  return safeId(duplicate ? capability.id : capability.kind);
-}
-
-/**
- * The adapter: runs the Gira Bridge (web UI included) inside ioBroker and
- * mirrors every device as ioBroker objects/states.
- */
 export class GiraIoBrokerAdapter {
   private host: GiraProductHost | undefined;
   private source: BridgeSource | undefined;
   private unsubscribe: (() => void) | undefined;
-  /** "devices.<id>.<key>" → device + capability */
   private readonly routes = new Map<
     string,
     { deviceId: string; capability: BridgeCapability; spec: StateSpec }
   >();
-  /** "<deviceId>|<capabilityId>" → relative state id */
   private readonly reverse = new Map<string, string>();
   private syncing: Promise<void> | undefined;
 
@@ -279,7 +106,6 @@ export class GiraIoBrokerAdapter {
       .catch(() => undefined);
   }
 
-  /** Create/refresh objects for every device and remove the ones that are gone. */
   sync(): Promise<void> {
     this.syncing ??= this.runSync().finally(() => {
       this.syncing = undefined;
@@ -363,7 +189,6 @@ export class GiraIoBrokerAdapter {
         }
       }
     }
-    // Remove devices that were deleted or hidden in the bridge.
     const existing = await this.api.getAdapterObjectsAsync();
     const prefix = `${this.api.namespace}.`;
     for (const fullId of Object.keys(existing)) {
@@ -385,7 +210,6 @@ export class GiraIoBrokerAdapter {
     await this.api.setStateAsync(stateId, { val: route.spec.fromBridge(value), ack: true });
   }
 
-  /** ioBroker → bridge. Called for every state change; only user writes (ack=false) count. */
   async onStateChange(
     fullId: string,
     state: { val: StateValue; ack: boolean } | null | undefined,
@@ -399,7 +223,6 @@ export class GiraIoBrokerAdapter {
     const value = route.spec.toBridge ? route.spec.toBridge(state.val) : (state.val ?? 0);
     try {
       await this.source.setCapability(route.deviceId, route.capability.id, value);
-      // Confirm buttons right away; real values come back as live events.
       if (!route.spec.read) await this.api.setStateAsync(id, { val: state.val, ack: true });
     } catch (error) {
       this.api.log.warn(

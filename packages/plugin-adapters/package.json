@@ -1,6 +1,6 @@
 {
   "name": "@gira-hs/plugin-adapters",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Defensive QuadClient plugin inventory. Never loads or executes Gira plugin DLLs.",
   "files": [
     "dist",

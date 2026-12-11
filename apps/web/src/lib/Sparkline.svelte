@@ -1,5 +1,4 @@
 <script lang="ts">
-  /** Single-series trend line with a hover crosshair and tooltip. */
   type Point = { t: number; v: number };
   let {
     points,

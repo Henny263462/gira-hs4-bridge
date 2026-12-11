@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ApiKeyScope } from "@gira-hs/api-contract";
 import { EmbeddedBridgeSource } from "@gira-hs/integration-sdk";
 import type { EmbeddedBridgeAccess } from "@gira-hs/integration-sdk";
-import { handleMcpHttpRequest } from "@gira-hs/mcp";
+import { handleMcpHttpRequest } from "gira-hs-mcp";
 import { lookupApiKey } from "./persistence/api-keys.ts";
 import { hasScope } from "./auth/scopes.ts";
 import type { FileStores } from "./persistence/stores.ts";

@@ -1,0 +1,238 @@
+.prose h1 {
+  font-size: 2rem;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin: 0 0 0.6rem;
+}
+
+.prose .lead {
+  font-size: 1.05rem;
+  color: rgb(var(--fg-dim));
+  margin-top: 0;
+}
+
+.prose h2 {
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+  margin: 2.6rem 0 0.6rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.prose h3 {
+  font-size: 1.02rem;
+  margin: 1.8rem 0 0.4rem;
+}
+
+.prose p,
+.prose li {
+  color: rgb(var(--fg-dim));
+}
+
+.prose strong {
+  color: rgb(var(--fg));
+}
+
+.prose a {
+  text-underline-offset: 2px;
+  text-decoration-color: rgb(var(--fg-muted));
+}
+
+.prose a:hover {
+  text-decoration-color: currentColor;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.3rem;
+}
+
+.prose li + li {
+  margin-top: 0.3rem;
+}
+
+.prose :not(pre) > code {
+  background: var(--fill-hover);
+  border-radius: 0.3rem;
+  padding: 0.1rem 0.35rem;
+  color: rgb(var(--fg));
+  overflow-wrap: anywhere;
+}
+
+pre {
+  position: relative;
+  border: 1px solid var(--border);
+  background: rgb(var(--code-bg));
+  color: rgb(var(--code-fg));
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  line-height: 1.55;
+  font-size: 0.86rem;
+  margin: 1rem 0;
+}
+
+pre code {
+  font-size: inherit;
+}
+
+pre .copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  font:
+    500 0.72rem/1 system-ui,
+    sans-serif;
+  color: rgb(var(--code-fg) / 0.7);
+  background: rgb(255 255 255 / 0.08);
+  border: 0;
+  border-radius: 0.35rem;
+  padding: 0.35rem 0.55rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s var(--ease);
+}
+
+pre:hover .copy,
+pre .copy:focus-visible {
+  opacity: 1;
+}
+
+.c {
+  color: rgb(var(--code-fg) / 0.5);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 1rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--hairline);
+  vertical-align: top;
+}
+
+th {
+  font-weight: 600;
+  background: var(--fill);
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+td {
+  color: rgb(var(--fg-dim));
+}
+
+td code {
+  white-space: nowrap;
+}
+
+.note {
+  border: 1px solid var(--border);
+  background: rgb(var(--card));
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  margin: 1.2rem 0;
+  font-size: 0.92rem;
+}
+
+.note p {
+  margin: 0;
+}
+
+.note.warn {
+  background: rgb(var(--warn-soft));
+  border-color: transparent;
+}
+
+.note.warn p,
+.note.warn strong {
+  color: rgb(var(--fg));
+}
+
+.steps {
+  counter-reset: step;
+  list-style: none;
+  padding: 0 !important;
+}
+
+.steps > li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 2.4rem;
+  margin: 0 0 1.1rem;
+}
+
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  background: rgb(var(--primary));
+  color: rgb(var(--primary-fg));
+  font-size: 0.8rem;
+  font-weight: 650;
+  display: grid;
+  place-items: center;
+}
+
+.pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--hairline);
+}
+
+.pager a {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.7rem 1rem;
+  min-width: 10rem;
+}
+
+.pager a:hover {
+  background: var(--fill);
+}
+
+.pager span {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgb(var(--fg-muted));
+}
+
+.pager .pager-next {
+  text-align: right;
+  margin-left: auto;
+}
+
+.site-footer {
+  border-top: 1px solid var(--hairline);
+  padding: 2rem 0 2.5rem;
+  font-size: 0.85rem;
+}
+
+.footer-row p {
+  margin: 0.25rem 0;
+}

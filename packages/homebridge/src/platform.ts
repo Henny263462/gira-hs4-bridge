@@ -1,14 +1,11 @@
-import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import type {
   API,
   CharacteristicValue,
   DynamicPlatformPlugin,
   Logging,
   PlatformAccessory,
-  PlatformConfig,
 } from "homebridge";
 import {
   EmbeddedBridgeSource,
@@ -19,49 +16,14 @@ import type { BridgeDevice, BridgeSource, HomeKitMapping } from "@gira-hs/integr
 import { createLogger } from "@gira-hs/model";
 import type { Device } from "@gira-hs/model";
 import { GiraProductHost, type InstanceMode } from "@gira-hs/product-host";
+import { resolveInstanceConfig, type GiraConfig } from "./config.ts";
+import { hapCharacteristic, hapService } from "./hap.ts";
+import { pluginVersion, pluginWebDir } from "./plugin-info.ts";
+
+export { resolveInstanceConfig } from "./config.ts";
 
 export const PLATFORM_NAME = "GiraHomeServer";
 export const PLUGIN_NAME = "homebridge-gira-hs";
-
-interface GiraConfig extends PlatformConfig {
-  host?: string;
-  port?: number;
-  username?: string;
-  password?: string;
-  tls?: { fingerprint?: string };
-  designId?: string;
-  dataDir?: string;
-  /** server: talk to the HomeServer. client: use another Gira Bridge instance. */
-  mode?: InstanceMode;
-  client?: { url?: string; apiKey?: string };
-  /** @deprecated Use mode: "client". */
-  connectionMode?: "embedded" | "external";
-  /** @deprecated Use client. */
-  external?: { url?: string; apiKey?: string };
-  management?: {
-    enabled?: boolean;
-    bind?: string;
-    port?: number;
-  };
-}
-
-/** Resolve mode and server target, accepting the pre-1.0 connectionMode keys. */
-export function resolveInstanceConfig(config: GiraConfig): {
-  mode: InstanceMode;
-  remote: { url?: string; apiKey?: string };
-} {
-  const mode: InstanceMode =
-    config.mode === "client" || config.mode === "server"
-      ? config.mode
-      : config.connectionMode === "external"
-        ? "client"
-        : "server";
-  const remote = {
-    url: config.client?.url || config.external?.url || undefined,
-    apiKey: config.client?.apiKey || config.external?.apiKey || undefined,
-  };
-  return { mode, remote };
-}
 
 export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
   private readonly accessories = new Map<string, PlatformAccessory>();
@@ -97,7 +59,6 @@ export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
     const version = pluginVersion();
     this.host = new GiraProductHost({
       dataDir: this.config.dataDir ?? join(homedir(), ".homebridge", "gira-hs"),
-      // The web UI is the point of the plugin, so it listens on the LAN by default.
       bind: management.bind ?? "0.0.0.0",
       port: management.port ?? 8787,
       distribution: "homebridge",
@@ -119,7 +80,6 @@ export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
         tls: this.config.tls,
         designId: this.config.designId,
       });
-      // Subscribe before the host connects so the first scan is not missed.
       this.attachSource(
         new EmbeddedBridgeSource({
           origin: "homebridge",
@@ -158,7 +118,6 @@ export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
     }
   }
 
-  /** Client mode: (re)connect accessories to the configured bridge server. */
   private async useRemote(target: { url: string; apiKey: string } | undefined): Promise<void> {
     this.unsubscribe?.();
     this.unsubscribe = undefined;
@@ -303,70 +262,6 @@ export class GiraHomeServerPlatform implements DynamicPlatformPlugin {
 
 export function mapDevice(device: Device): HomeKitMapping | undefined {
   return mapHomeKitDevice(device);
-}
-
-function hapService(hap: API["hap"], name: string) {
-  switch (name) {
-    case "Lightbulb":
-      return hap.Service.Lightbulb;
-    case "WindowCovering":
-      return hap.Service.WindowCovering;
-    case "Thermostat":
-      return hap.Service.Thermostat;
-    case "ContactSensor":
-      return hap.Service.ContactSensor;
-    case "TemperatureSensor":
-      return hap.Service.TemperatureSensor;
-    default:
-      return hap.Service.Switch;
-  }
-}
-
-function hapCharacteristic(hap: API["hap"], name: string) {
-  switch (name) {
-    case "Brightness":
-      return hap.Characteristic.Brightness;
-    case "CurrentPosition":
-      return hap.Characteristic.CurrentPosition;
-    case "TargetPosition":
-      return hap.Characteristic.TargetPosition;
-    case "PositionState":
-      return hap.Characteristic.PositionState;
-    case "CurrentHorizontalTiltAngle":
-      return hap.Characteristic.CurrentHorizontalTiltAngle;
-    case "TargetHorizontalTiltAngle":
-      return hap.Characteristic.TargetHorizontalTiltAngle;
-    case "CurrentTemperature":
-      return hap.Characteristic.CurrentTemperature;
-    case "TargetTemperature":
-      return hap.Characteristic.TargetTemperature;
-    case "ContactSensorState":
-      return hap.Characteristic.ContactSensorState;
-    default:
-      return hap.Characteristic.On;
-  }
-}
-
-function pluginWebDir(): string | undefined {
-  const here = dirname(fileURLToPath(import.meta.url));
-  const candidates = [
-    join(here, "../web"),
-    join(here, "web"),
-    join(here, "../../../apps/web/build"),
-  ];
-  return candidates.find((dir) => existsSync(join(dir, "index.html")));
-}
-
-function pluginVersion(): string {
-  try {
-    const here = dirname(fileURLToPath(import.meta.url));
-    const pkg = JSON.parse(readFileSync(join(here, "../package.json"), "utf8")) as {
-      version?: string;
-    };
-    return pkg.version ?? "0.1.0";
-  } catch {
-    return "0.1.0";
-  }
 }
 
 export function plugin(api: API): void {

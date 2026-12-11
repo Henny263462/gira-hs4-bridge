@@ -61,7 +61,6 @@ export function createTlsOptions(host: string, tls: TlsConfig): ConnectionOption
 
   const options: ConnectionOptions = {
     minVersion: "TLSv1.2",
-    // RFC 6066: do not set SNI to an IP address.
     servername: isIp ? undefined : host,
   };
 
@@ -70,13 +69,10 @@ export function createTlsOptions(host: string, tls: TlsConfig): ConnectionOption
   } else if (tls.useSystemCa) {
     try {
       options.ca = [...getCACertificates("bundled"), ...getCACertificates("system")];
-    } catch {
-      // Keep Node's default store if the OS CA API is unavailable.
-    }
+    } catch {}
   }
 
   if (fingerprint) {
-    // CA verification is skipped; pin the peer cert in assertTlsPeer after handshake.
     options.rejectUnauthorized = false;
     options.checkServerIdentity = () => undefined;
     return options;
@@ -94,10 +90,6 @@ export function peerCertificateDer(socket: TLSSocket): Buffer | undefined {
   return undefined;
 }
 
-/**
- * Fingerprint pinning must not depend on Node having already accepted a CA chain.
- * Call this after the TLS handshake, then abort on mismatch.
- */
 export function assertTlsPeer(socket: TLSSocket, tls: TlsConfig): void {
   const der = peerCertificateDer(socket);
   if (!der) {
@@ -205,7 +197,6 @@ function certName(value: Record<string, unknown> | undefined): string {
     .join(", ");
 }
 
-/** Observes the peer certificate without trusting it for application traffic. */
 export async function probeTlsCertificate(
   host: string,
   port: number,

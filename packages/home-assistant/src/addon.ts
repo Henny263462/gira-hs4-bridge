@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { createLogger } from "@gira-hs/model";
 import { GiraProductHost, type InstanceMode } from "@gira-hs/product-host";
 
-/** /data/options.json as written by the Supervisor from config.yaml. */
 export interface AddonOptions {
   mode?: InstanceMode;
   server_url?: string;
@@ -33,7 +32,6 @@ export async function startAddon(input: {
   const version = input.version ?? "0.1.0";
   const host = new GiraProductHost({
     dataDir: input.dataDir,
-    // Inside the add-on container; Home Assistant maps the port to the host.
     bind: input.bind ?? "0.0.0.0",
     port: input.port ?? 8787,
     distribution: "home-assistant",

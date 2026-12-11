@@ -84,7 +84,6 @@ describe("settings API", () => {
     expect(initial.mcp.enabled).toBe(true);
     expect(initial.server.distribution).toBe("standalone");
 
-    // Invalid input is rejected.
     const bad = await fetch(`${origin}/api/v1/settings`, {
       method: "PUT",
       headers: headers(),
@@ -92,7 +91,6 @@ describe("settings API", () => {
     });
     expect(bad.status).toBe(400);
 
-    // MCP toggle takes effect immediately.
     const mcpOff = await fetch(`${origin}/api/v1/settings`, {
       method: "PUT",
       headers: headers(),
@@ -102,7 +100,6 @@ describe("settings API", () => {
     const mcp = await fetch(`${origin}/mcp`, { method: "POST", body: "{}" });
     expect(mcp.status).toBe(503);
 
-    // Save a new port, apply it, and the server moves without a process restart.
     const nextPort = await freePort();
     const saved = (await (
       await fetch(`${origin}/api/v1/settings`, {

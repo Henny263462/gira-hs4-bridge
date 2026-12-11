@@ -7,10 +7,9 @@ export default defineConfig({
       "gira-hs-mcp": "src/cli.ts",
     },
     platform: "node",
-    // Workspace packages are bundled so the published package only needs public deps.
     dts: { tsgo: true },
     deps: {
-      alwaysBundle: [/^@gira-hs\//],
+      alwaysBundle: [/^(@gira-hs\/|gira-hs-(sdk|mcp)$)/],
       neverBundle: ["@modelcontextprotocol/sdk", /^@modelcontextprotocol\/sdk\//, "zod", "ws"],
     },
     exports: false,

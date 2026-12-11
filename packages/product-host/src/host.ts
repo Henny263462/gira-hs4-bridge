@@ -1,61 +1,40 @@
-import { existsSync } from "node:fs";
-import { createServer as createHttpServer } from "node:http";
-import type { IncomingMessage, Server as HttpServer, ServerResponse } from "node:http";
-import { createServer as createHttpsServer } from "node:https";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { getRequestListener } from "@hono/node-server";
+import type { Server as HttpServer } from "node:http";
+import { join } from "node:path";
 import type { WebSocketServer } from "ws";
-import type { HostDistribution, ProductHostMode } from "@gira-hs/api-contract";
+import type { HostDistribution } from "@gira-hs/api-contract";
 import { createLogger } from "@gira-hs/model";
 import type { Logger } from "@gira-hs/model";
 import { ActivityLog } from "./activity.ts";
 import { createApp, SetupGate } from "./app.ts";
 import { BridgeManager } from "./bridge.ts";
+import { restartAdapter, startAdapters, stopAdapters } from "./host-adapters.ts";
 import {
-  IntegrationRegistry,
-  type EmbeddedIntegration,
-  type IntegrationAdapter,
-} from "./integrations/registry.ts";
+  migrateLegacyConnection,
+  restorePrimaryConnection,
+  type LegacyConnectionInput,
+} from "./host-connections.ts";
+import { createDefaultMcpHandler, createMcpRoute } from "./host-mcp.ts";
+import {
+  resolveNetworkDefaults,
+  type GiraProductHostOptions,
+  type NetworkValueSource,
+} from "./host-options.ts";
+import { closeHostListener, openHostListener } from "./host-server.ts";
+import { announceSetupCode } from "./host-setup-code.ts";
+import { IntegrationRegistry, type IntegrationAdapter } from "./integrations/registry.ts";
 import { LogBuffer, teeLogger } from "./log-buffer.ts";
-import { createMcpHttpHandler } from "./mcp-http.ts";
 import { allowedOrigins, isLoopbackBind } from "./origin.ts";
 import { migrateStores } from "./persistence/migrate.ts";
 import { FileStores } from "./persistence/stores.ts";
-import { InstanceControl, type InstanceMode, type RemoteSettings } from "./instance.ts";
-import { attachWebSocket } from "./ws.ts";
+import { InstanceControl } from "./instance.ts";
+import { resolveWebDir } from "./web-dir.ts";
 
-export type NetworkValueSource = "option" | "env" | "config" | "default";
-
-export interface GiraProductHostOptions {
-  dataDir: string;
-  bind?: string;
-  port?: number;
-  logger?: Logger;
-  distribution?: HostDistribution;
-  /** @deprecated Use distribution. */
-  mode?: ProductHostMode;
-  version?: string;
-  embeddedIntegrations?: EmbeddedIntegration[];
-  webDir?: string;
-  devOrigin?: string;
-  trustProxy?: boolean;
-  https?: { cert: string; key: string };
-  managementEnabled?: boolean;
-  handleMcp?: (request: IncomingMessage, response: ServerResponse) => Promise<void>;
-  /**
-   * server (default): connects to the HomeServer itself.
-   * client: hosts the web UI but forwards the device API to another instance.
-   */
-  instanceMode?: InstanceMode;
-  /** Client mode: server address and API key from the platform config. */
-  remote?: RemoteSettings;
-}
+export type { GiraProductHostOptions, NetworkValueSource } from "./host-options.ts";
+export { resolveWebDir } from "./web-dir.ts";
 
 export class GiraProductHost {
   readonly distribution: HostDistribution;
   readonly version: string;
-  /** Address the HTTP server listens on (may change via applyNetwork). */
   bind: string;
   readonly dataDir: string;
   readonly startedAt = new Date();
@@ -64,11 +43,8 @@ export class GiraProductHost {
   readonly registry: IntegrationRegistry;
   readonly app: ReturnType<typeof createApp>;
   private readonly logger: Logger;
-  /** Recent operational log entries, shown on the diagnostics page. */
   readonly logs = new LogBuffer(300);
-  /** 12 h history of state changes, commands and connection events. */
   readonly activity: ActivityLog;
-  /** Server or client role and, for clients, the server target. */
   readonly instance: InstanceControl;
   private detachActivity: (() => void) | undefined;
   private portWanted: number;
@@ -91,12 +67,11 @@ export class GiraProductHost {
     this.distribution = options.distribution ?? options.mode ?? "standalone";
     this.dataDir = options.dataDir;
     this.version = options.version ?? "0.1.0";
-    this.bindSource =
-      options.bind !== undefined ? "option" : process.env.GIRA_HS_BIND ? "env" : "default";
-    this.portSource =
-      options.port !== undefined ? "option" : process.env.GIRA_HS_HTTP_PORT ? "env" : "default";
-    this.bind = options.bind ?? process.env.GIRA_HS_BIND ?? "127.0.0.1";
-    this.portWanted = options.port ?? Number(process.env.GIRA_HS_HTTP_PORT ?? 8787);
+    const network = resolveNetworkDefaults(options);
+    this.bindSource = network.bindSource;
+    this.portSource = network.portSource;
+    this.bind = network.bind;
+    this.portWanted = network.port;
     this.logger = teeLogger(
       options.logger ?? createLogger({ name: `gira-hs:${this.distribution}` }),
       this.logs,
@@ -117,24 +92,12 @@ export class GiraProductHost {
     this.registry = new IntegrationRegistry(this.distribution, options.embeddedIntegrations ?? []);
     this.handleMcp =
       options.handleMcp ??
-      createMcpHttpHandler({
+      createDefaultMcpHandler({
         stores: this.stores,
         version: this.version,
-        access: {
-          origin: "mcp",
-          getRuntime: () => this.primary(),
-          subscribe: (listener) =>
-            this.subscribe((_id, event) => listener(event as Parameters<typeof listener>[0])),
-        },
-        diagnostics: () => this.primary()?.diagnostics() ?? { status: "disconnected" },
+        primary: () => this.primary(),
+        subscribe: (listener) => this.subscribe(listener),
         integrations: () => this.listIntegrations(),
-        rescan: async () => {
-          const runtime = this.primary();
-          if (!runtime) {
-            throw new Error("No HomeServer connected");
-          }
-          await runtime.rescan();
-        },
       });
     this.app = createApp({
       bridge: this.bridge,
@@ -147,7 +110,7 @@ export class GiraProductHost {
       version: this.version,
       registry: this.registry,
       managementEnabled: this.managementEnabled,
-      restartIntegration: (id) => this.restartAdapter(id),
+      restartIntegration: (id) => restartAdapter(this.adapters, id),
       devOrigin: this.devOrigin,
       trustProxy: this.trustProxy,
       setupGate: this.setupGate,
@@ -164,16 +127,6 @@ export class GiraProductHost {
         apply: (bind, port) => this.applyNetwork(bind, port),
       },
     });
-  }
-
-  /** Print the one-time setup code while no admin exists. */
-  private async announceSetupCode(): Promise<void> {
-    const users = await this.stores.auth.list().catch(() => []);
-    if (users.length > 0) return;
-    this.logger.warn(
-      `Setup code: ${this.setupGate.code} — enter it when creating the first admin from another device`,
-      { setupCode: this.setupGate.code },
-    );
   }
 
   get mode(): HostDistribution {
@@ -244,19 +197,15 @@ export class GiraProductHost {
       await this.restoreConnections();
     }
     if (!this.managementEnabled) {
-      await this.startAdapters();
+      await startAdapters(this.adapters, this.logger);
       return { port: 0 };
     }
     await this.listen(this.bind, this.portWanted);
-    await this.announceSetupCode();
-    await this.startAdapters();
+    await announceSetupCode(this.stores, this.setupGate, this.logger);
+    await startAdapters(this.adapters, this.logger);
     return { port: this.listeningPort };
   }
 
-  /**
-   * Moves the management server to a new address without restarting the process.
-   * Rolls back to the previous address if the new one cannot be bound.
-   */
   async applyNetwork(bind: string, port: number): Promise<void> {
     if (!this.server) {
       throw new Error("Management server is not running");
@@ -279,54 +228,34 @@ export class GiraProductHost {
   }
 
   private async listen(bind: string, port: number): Promise<void> {
-    const listener = getRequestListener(this.app.fetch);
-    const handler = (request: IncomingMessage, response: ServerResponse): void => {
-      const path = (request.url ?? "").split("?")[0];
-      if (path === "/mcp" && this.handleMcp) {
-        void this.serveMcp(request, response);
-        return;
-      }
-      void listener(request, response);
-    };
-    const server = this.https
-      ? createHttpsServer({ cert: this.https.cert, key: this.https.key }, handler)
-      : createHttpServer(handler);
-    const wss = attachWebSocket({
-      server,
-      stores: this.stores,
-      bridge: this.bridge,
-      activity: this.activity,
-      instance: this.instance,
-      // Same rule as the HTTP Origin check: the browser's Origin must match the
-      // Host it used, so LAN clients work when bound to 0.0.0.0.
-      allowedOrigins: (requestHost?: string) =>
-        allowedOrigins({
-          hostHeader:
-            requestHost ?? `${isLoopbackBind(this.bind) ? "127.0.0.1" : this.bind}:${this.port}`,
-          port: this.port,
-          devOrigin: this.devOrigin,
-        }),
+    const opened = await openHostListener({
+      fetch: this.app.fetch,
+      https: this.https,
+      serveMcp: createMcpRoute({
+        stores: this.stores,
+        instance: this.instance,
+        handleMcp: this.handleMcp,
+      }),
+      websocket: {
+        stores: this.stores,
+        bridge: this.bridge,
+        activity: this.activity,
+        instance: this.instance,
+        allowedOrigins: (requestHost?: string) =>
+          allowedOrigins({
+            hostHeader:
+              requestHost ?? `${isLoopbackBind(this.bind) ? "127.0.0.1" : this.bind}:${this.port}`,
+            port: this.port,
+            devOrigin: this.devOrigin,
+          }),
+      },
+      bind,
+      port,
     });
-    try {
-      await new Promise<void>((resolve, reject) => {
-        server.once("error", reject);
-        server.listen(port, bind, () => {
-          server.off("error", reject);
-          resolve();
-        });
-      });
-    } catch (error) {
-      wss.close();
-      throw error;
-    }
-    const address = server.address();
-    if (!address || typeof address === "string") {
-      throw new Error("Product host failed to bind");
-    }
-    this.server = server;
-    this.wss = wss;
+    this.server = opened.server;
+    this.wss = opened.wss;
     this.bind = bind;
-    this.listeningPort = address.port;
+    this.listeningPort = opened.port;
     this.logger.info("Gira product host listening", {
       bind,
       port: this.listeningPort,
@@ -340,53 +269,11 @@ export class GiraProductHost {
     const server = this.server;
     this.wss = undefined;
     this.server = undefined;
-    if (wss) {
-      for (const client of wss.clients) {
-        client.terminate();
-      }
-      await new Promise<void>((resolve) => wss.close(() => resolve()));
-    }
-    if (server) {
-      server.closeAllConnections?.();
-      await new Promise<void>((resolve) => server.close(() => resolve()));
-    }
-  }
-
-  private async serveMcp(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    const config = await this.stores.config.load();
-    if (this.instance.mode === "client") {
-      response.writeHead(503, { "Content-Type": "application/json" });
-      response.end(
-        JSON.stringify({
-          error: {
-            code: "McpDisabled",
-            message: "MCP is served by the bridge server, not by a client instance",
-          },
-        }),
-      );
-      return;
-    }
-    if (config.mcp?.enabled === false) {
-      response.writeHead(503, { "Content-Type": "application/json" });
-      response.end(
-        JSON.stringify({ error: { code: "McpDisabled", message: "MCP is disabled in settings" } }),
-      );
-      return;
-    }
-    await this.handleMcp?.(request, response);
+    await closeHostListener(wss, server);
   }
 
   async stop(): Promise<void> {
-    for (const adapter of [...this.adapters.values()].reverse()) {
-      try {
-        await adapter.stop();
-      } catch (error) {
-        this.logger.warn("Integration stop failed", {
-          id: adapter.id,
-          error: error instanceof Error ? error.message : "unknown",
-        });
-      }
-    }
+    await stopAdapters(this.adapters, this.logger);
     await this.bridge.disconnectAll();
     this.detachActivity?.();
     this.detachActivity = undefined;
@@ -395,100 +282,10 @@ export class GiraProductHost {
   }
 
   async restoreConnections(): Promise<void> {
-    const config = await this.stores.config.load();
-    const primary =
-      config.connections.find((item) => item.id === config.primaryId) ?? config.connections[0];
-    if (!primary) {
-      return;
-    }
-    try {
-      await this.bridge.upsert(await this.stores.toRuntimeConfig(primary), true);
-    } catch (error) {
-      this.logger.warn("Initial HomeServer connect failed", {
-        error: error instanceof Error ? error.message : "unknown",
-      });
-    }
+    await restorePrimaryConnection(this.stores, this.bridge, this.logger);
   }
 
-  async migrateLegacyConnection(input: {
-    name?: string;
-    host?: string;
-    port?: number;
-    username?: string;
-    password?: string;
-    tls?: { fingerprint?: string; fingerprintSha256?: string };
-    designId?: string;
-  }): Promise<void> {
-    if (!input.host || !input.username || !input.password) {
-      return;
-    }
-    await migrateStores(this.stores);
-    const config = await this.stores.config.load();
-    if (config.connections.length > 0) {
-      return;
-    }
-    const id = "migrated-homebridge";
-    this.logger.info("Migrating legacy Homebridge connection into the shared store", {
-      host: input.host,
-      username: input.username,
-    });
-    const secrets = await this.stores.secrets.load();
-    await this.stores.secrets.save({
-      ...secrets,
-      passwords: { ...secrets.passwords, [id]: input.password },
-    });
-    await this.stores.config.save({
-      ...config,
-      connections: [
-        {
-          id,
-          name: input.name ?? "Gira HomeServer",
-          host: input.host,
-          port: input.port ?? 443,
-          username: input.username,
-          tls: {
-            fingerprintSha256: input.tls?.fingerprintSha256 ?? input.tls?.fingerprint,
-          },
-          designId: input.designId,
-          primary: true,
-        },
-      ],
-      primaryId: id,
-    });
+  async migrateLegacyConnection(input: LegacyConnectionInput): Promise<void> {
+    await migrateLegacyConnection(this.stores, this.logger, input);
   }
-
-  private async startAdapters(): Promise<void> {
-    for (const adapter of this.adapters.values()) {
-      try {
-        await adapter.start();
-      } catch (error) {
-        this.logger.warn("Integration start failed", {
-          id: adapter.id,
-          error: error instanceof Error ? error.message : "unknown",
-        });
-      }
-    }
-  }
-
-  private async restartAdapter(id: string): Promise<void> {
-    const adapter = this.adapters.get(id);
-    if (!adapter) {
-      return;
-    }
-    await adapter.stop();
-    await adapter.start();
-  }
-}
-
-export function resolveWebDir(explicit?: string): string | undefined {
-  const here = dirname(fileURLToPath(import.meta.url));
-  const candidates = [
-    explicit,
-    process.env.GIRA_HS_WEB_DIR,
-    join(here, "web"),
-    join(here, "../web"),
-    join(here, "../../../apps/web/build"),
-    join(process.cwd(), "apps/web/build"),
-  ];
-  return candidates.find((dir) => dir && existsSync(join(dir, "index.html")));
 }

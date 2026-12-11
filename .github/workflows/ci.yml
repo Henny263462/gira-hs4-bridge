@@ -16,7 +16,6 @@ jobs:
           cache: true
           run-install: false
       - run: vp install --frozen-lockfile
-      # Packages resolve each other's types from dist, so build before checking.
       - run: vp run -r build
       - run: vp check
       - run: vp test

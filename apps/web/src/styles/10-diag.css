@@ -1,0 +1,248 @@
+.diag-score-icon,
+.check-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: rgb(var(--fg-dim));
+}
+
+.diag-score-icon {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.check-icon {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.diag-score-icon svg,
+.check-icon svg {
+  width: 55%;
+  height: 55%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-tone="ok"].diag-score-icon,
+[data-tone="ok"].check-icon {
+  background: rgb(var(--ok-soft));
+  color: rgb(var(--ok));
+}
+
+[data-tone="warn"].diag-score-icon,
+[data-tone="warn"].check-icon {
+  background: rgb(var(--warn-soft));
+  color: rgb(var(--warn));
+}
+
+[data-tone="danger"].diag-score-icon,
+[data-tone="danger"].check-icon {
+  background: rgb(var(--danger-soft));
+  color: rgb(var(--danger));
+}
+
+[data-tone="info"].check-icon {
+  background: rgb(var(--info-soft));
+  color: rgb(var(--info));
+}
+
+.diag-meter {
+  display: flex;
+  gap: 3px;
+  flex: 1 1 14rem;
+  max-width: 22rem;
+}
+
+.diag-meter span {
+  flex: 1;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgb(var(--line-strong));
+}
+
+.diag-meter span[data-tone="ok"] {
+  background: rgb(var(--ok-solid));
+}
+
+.diag-meter span[data-tone="warn"] {
+  background: rgb(var(--warn-solid));
+}
+
+.diag-meter span[data-tone="danger"] {
+  background: rgb(var(--danger-solid));
+}
+
+.diag-meter span[data-tone="info"] {
+  background: rgb(var(--series-1));
+}
+
+.check-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+}
+
+.card .check-list {
+  padding: 0;
+}
+
+.check-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.check-list li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.check-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.05rem;
+}
+
+.check-copy strong {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.check-copy span {
+  font-size: 0.78rem;
+  color: rgb(var(--fg-dim));
+  overflow-wrap: anywhere;
+}
+
+.grid.stats + .grid.trends,
+.grid.trends {
+  margin-top: 0.875rem;
+}
+
+.grid.trends {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  margin-bottom: 0.875rem;
+}
+
+.card + .grid.stats {
+  margin-top: 0.875rem;
+}
+
+.spark {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.spark svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.spark-line {
+  fill: none;
+  stroke: rgb(var(--series-1));
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.spark-area {
+  fill: rgb(var(--series-1) / 0.12);
+}
+
+.spark-cross {
+  stroke: rgb(var(--fg-muted));
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.spark-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 999px;
+  background: rgb(var(--series-1));
+  box-shadow: 0 0 0 2px rgb(var(--card));
+  pointer-events: none;
+}
+
+.spark-tip {
+  bottom: calc(100% - 0.25rem);
+}
+
+.spark-wait {
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  color: rgb(var(--fg-muted));
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius-sm);
+}
+
+.diag-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.diag-counts div {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+}
+
+.diag-counts strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.diag-counts span {
+  font-size: 0.72rem;
+  color: rgb(var(--fg-dim));
+}
+
+.error-text {
+  color: rgb(var(--danger));
+  overflow-wrap: anywhere;
+}
+
+#log {
+  margin-top: 0.875rem;
+  scroll-margin-top: 1rem;
+}
+
+.log-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.log-controls {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.log-search {
+  width: 12rem;
+  max-width: 100%;
+}

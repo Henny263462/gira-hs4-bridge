@@ -22,7 +22,7 @@
   let designId = $state("");
   let showAdvanced = $state(false);
 
-  let phase = $state("form"); // form | connecting | done
+  let phase = $state("form");
   let error = $state("");
   let candidates = $state([]);
   let result = $state(null);

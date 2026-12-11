@@ -63,7 +63,6 @@
   };
 
   async function loadFeed() {
-    // Status changes and commands; measurements would drown out the rest.
     feed = await fetchActivity({ kinds: ["state", "command"], limit: 8, bucketMs: 1_800_000 }).catch(() => null);
     recent = feed?.items ?? [];
   }

@@ -1,82 +1,16 @@
 import { mkdtemp, writeFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { WebSocket } from "ws";
-import { createGiraClient } from "@gira-hs/sdk";
+import { createGiraClient } from "gira-hs-sdk";
 import type { WsEvent } from "@gira-hs/api-contract";
 import { afterAll, describe, expect, it } from "vite-plus/test";
-import { silentLogger } from "@gira-hs/model";
-import { FakeHomeServer } from "@gira-hs/protocol";
-import { CSRF_COOKIE } from "./app.ts";
-import { GiraProductHost, type GiraProductHostOptions } from "./host.ts";
-
-const root = join(dirname(fileURLToPath(import.meta.url)), "../../../");
-
-function cookies(response: Response): Map<string, string> {
-  const map = new Map<string, string>();
-  for (const part of response.headers.getSetCookie?.() ?? []) {
-    const [pair] = part.split(";");
-    const [name, ...rest] = (pair ?? "").split("=");
-    if (name) map.set(name.trim(), rest.join("="));
-  }
-  return map;
-}
-
-/** Create the admin user on a fresh host and return headers for its session. */
-async function adminSession(origin: string): Promise<Record<string, string>> {
-  const jar = cookies(await fetch(`${origin}/api/v1/auth/status`));
-  const header = () => [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
-  const setup = await fetch(`${origin}/api/v1/auth/setup`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Cookie: header(),
-      "X-CSRF-Token": jar.get(CSRF_COOKIE) ?? "",
-      Origin: origin,
-    },
-    body: JSON.stringify({
-      username: "admin",
-      password: "super-secret",
-      passwordConfirm: "super-secret",
-    }),
-  });
-  expect(setup.status).toBe(200);
-  for (const [k, v] of cookies(setup)) jar.set(k, v);
-  return {
-    "Content-Type": "application/json",
-    Cookie: header(),
-    "X-CSRF-Token": jar.get(CSRF_COOKIE) ?? "",
-    Origin: origin,
-  };
-}
-
-async function startHost(options: Partial<GiraProductHostOptions>) {
-  const host = new GiraProductHost({
-    dataDir: await mkdtemp(join(tmpdir(), "gira-instance-")),
-    bind: "127.0.0.1",
-    port: 0,
-    version: "0.1.0",
-    logger: silentLogger,
-    ...options,
-  });
-  const { port } = await host.start();
-  return { host, origin: `http://127.0.0.1:${port}` };
-}
+import { adminSession, startHost, waitFor } from "./client-mode.test-helpers.ts";
+import type { GiraProductHost } from "./host.ts";
+import { createFakeHomeServer } from "./host.test-helpers.ts";
 
 describe("client mode", () => {
-  const fake = new FakeHomeServer({
-    projectXml: readFileSync(
-      join(root, "fixtures/projects/synthetic/qc-client-project.xml"),
-      "utf8",
-    ),
-    templatesXml: readFileSync(
-      join(root, "fixtures/projects/synthetic/client-templates.xml"),
-      "utf8",
-    ),
-    values: { "2242": { value: 1 } },
-  });
+  const fake = createFakeHomeServer();
   const hosts: GiraProductHost[] = [];
 
   afterAll(async () => {
@@ -87,7 +21,6 @@ describe("client mode", () => {
   it("hosts its own UI and login and forwards devices, writes and events", async () => {
     const info = await fake.start();
 
-    // Server instance that owns the HomeServer connection.
     const server = await startHost({ distribution: "standalone" });
     hosts.push(server.host);
     const serverAdmin = await adminSession(server.origin);
@@ -113,7 +46,6 @@ describe("client mode", () => {
     expect(keyRes.status).toBe(201);
     const apiKey = ((await keyRes.json()) as { token: string }).token;
 
-    // Client instance configured through the platform (like Homebridge config.json).
     const webDir = await mkdtemp(join(tmpdir(), "gira-web-"));
     await writeFile(join(webDir, "index.html"), "<!doctype html><title>Gira UI</title>");
     const client = await startHost({
@@ -138,7 +70,6 @@ describe("client mode", () => {
       setupRequired: true,
     });
 
-    // Forwarded calls still need a local login.
     expect((await fetch(`${client.origin}/api/v1/devices`)).status).toBe(401);
     const admin = await adminSession(client.origin);
 
@@ -166,7 +97,6 @@ describe("client mode", () => {
     expect(instance).toMatchObject({ mode: "client", source: "platform" });
     expect(instance.remote).toMatchObject({ ok: true, admin: true });
 
-    // Platform-managed targets cannot be changed from the UI.
     const locked = await fetch(`${client.origin}/api/v1/instance`, {
       method: "PUT",
       headers: admin,
@@ -174,7 +104,6 @@ describe("client mode", () => {
     });
     expect(locked.status).toBe(409);
 
-    // Live events from the server arrive through the client's own socket.
     const ws = new WebSocket(`${client.origin.replace("http", "ws")}/api/v1/ws`, {
       headers: { Cookie: admin.Cookie, Origin: client.origin },
     });
@@ -197,16 +126,13 @@ describe("client mode", () => {
     expect(activity?.payload).toMatchObject({ kind: "command", deviceId: "hs:device:101" });
     ws.close();
 
-    // Activity is kept by the server; the client shows it through the proxy.
     const history = (await (
       await fetch(`${client.origin}/api/v1/activity?deviceId=hs:device:101`, { headers: admin })
     ).json()) as { items: unknown[] };
     expect(history.items.length).toBeGreaterThan(0);
 
-    // MCP lives on the server only.
     expect((await fetch(`${client.origin}/mcp`, { method: "POST" })).status).toBe(503);
 
-    // A client without platform config is set up from the UI.
     const blank = await startHost({ distribution: "iobroker", instanceMode: "client" });
     hosts.push(blank.host);
     const blankAdmin = await adminSession(blank.origin);
@@ -237,7 +163,6 @@ describe("client mode", () => {
     ).json()) as unknown[];
     expect(after.length).toBe(devices.length);
 
-    // Local API keys authenticate against the client, scopes are enforced here.
     const localKey = await fetch(`${blank.origin}/api/v1/api-keys`, {
       method: "POST",
       headers: blankAdmin,
@@ -253,7 +178,6 @@ describe("client mode", () => {
     });
     expect(denied.status).toBe(403);
 
-    // The public SDK works against a client instance with a key issued by that client.
     const sdkKey = await fetch(`${client.origin}/api/v1/api-keys`, {
       method: "POST",
       headers: admin,
@@ -301,11 +225,3 @@ describe("client mode", () => {
     expect((await serverGira.instance.get({ probe: false })).mode).toBe("server");
   }, 30_000);
 });
-
-async function waitFor(check: () => boolean, timeoutMs = 5000): Promise<void> {
-  const until = Date.now() + timeoutMs;
-  while (!check()) {
-    if (Date.now() > until) throw new Error("Timed out waiting for condition");
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-}

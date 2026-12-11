@@ -1,5 +1,3 @@
-"""Keeps devices and states of one Gira Bridge in sync (REST + live events)."""
-
 from __future__ import annotations
 
 import asyncio
@@ -17,16 +15,13 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-
 class GiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    """data = {"devices": {id: device}, "states": {id: values}, "rooms": {id: name}}"""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, client: GiraBridgeClient) -> None:
         super().__init__(
             hass,
             _LOGGER,
             name=DOMAIN,
-            # Live events do the real work; polling only heals missed events.
             update_interval=timedelta(minutes=5),
         )
         self.entry = entry
@@ -46,7 +41,6 @@ class GiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise UpdateFailed(str(err)) from err
         ids = {device["id"] for device in devices}
         if self._device_ids is not None and ids != self._device_ids:
-            # Devices were added, removed or hidden in the bridge: rebuild entities.
             _LOGGER.info("Device list changed on %s, reloading", self.client.url)
             self.hass.config_entries.async_schedule_reload(self.entry.entry_id)
         self._device_ids = ids
@@ -70,7 +64,6 @@ class GiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def _on_connection(self, connected: bool) -> None:
         if connected and not self.live:
-            # Catch up on everything that changed while the socket was down.
             self.hass.async_create_task(self.async_request_refresh())
         self.live = connected
 
@@ -88,7 +81,6 @@ class GiraCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self.async_request_refresh()
 
     def set_local(self, device_id: str, capability: dict[str, Any], value: Any) -> None:
-        """Optimistic update after a write; the live event confirms it."""
         values = self.data["states"].setdefault(device_id, {})
         values[capability["id"]] = value
         values[capability["kind"]] = value

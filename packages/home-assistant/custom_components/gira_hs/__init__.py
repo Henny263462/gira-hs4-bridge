@@ -1,5 +1,3 @@
-"""Gira HomeServer integration: entities from a Gira Bridge."""
-
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
@@ -12,7 +10,6 @@ from .coordinator import GiraCoordinator
 
 type GiraConfigEntry = ConfigEntry[GiraCoordinator]
 
-
 async def async_setup_entry(hass: HomeAssistant, entry: GiraConfigEntry) -> bool:
     client = GiraBridgeClient(
         async_get_clientsession(hass), entry.data[CONF_URL], entry.data[CONF_API_KEY]
@@ -23,7 +20,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: GiraConfigEntry) -> bool
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coordinator.start_live()
     return True
-
 
 async def async_unload_entry(hass: HomeAssistant, entry: GiraConfigEntry) -> bool:
     await entry.runtime_data.stop_live()

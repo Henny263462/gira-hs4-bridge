@@ -94,7 +94,6 @@
     return stop;
   });
 
-  // Desktop: always show a room. Mobile shows the list until one is picked.
   $effect(() => {
     if (!selected && home.rooms.length && window.matchMedia("(min-width: 900px)").matches) {
       select(home.rooms[0].id, false);

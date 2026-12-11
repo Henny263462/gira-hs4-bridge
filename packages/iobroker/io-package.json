@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "gira-hs",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "news": {
+      "0.1.1": {
+        "en": "SDK and MCP packages renamed to gira-hs-sdk and gira-hs-mcp; internal cleanup",
+        "de": "SDK- und MCP-Pakete heißen jetzt gira-hs-sdk und gira-hs-mcp; interne Aufräumarbeiten"
+      },
       "0.1.0": {
         "en": "First release: devices as states, built-in web UI, server and client mode",
         "de": "Erste Version: Geräte als Datenpunkte, eingebaute Weboberfläche, Server- und Client-Modus"

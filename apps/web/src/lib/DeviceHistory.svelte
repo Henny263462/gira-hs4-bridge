@@ -25,7 +25,6 @@
 
   const windowMs = $derived((data?.retentionHours ?? 12) * 3_600_000);
   const since = $derived(now - windowMs);
-  /** Oldest first; commands are intents, the HomeServer's echo is the truth. */
   const changes = $derived(entries.filter((entry) => entry.kind !== "command").reverse());
 
   const booleanCaps = $derived(
@@ -39,7 +38,6 @@
     return on ? "On" : "Off";
   }
 
-  /** On/off band across the window, built from the recorded transitions. */
   function band(capId: string, kind: string) {
     const list = changes.filter((entry) => entry.capability === capId);
     const segments: { from: number; to: number; state: "on" | "off" | "unknown" }[] = [];

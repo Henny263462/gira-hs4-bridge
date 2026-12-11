@@ -5,12 +5,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 import { RemoteBridgeSource } from "@gira-hs/integration-sdk";
-import { createGiraClient } from "@gira-hs/sdk";
+import { createGiraClient } from "gira-hs-sdk";
 import { silentLogger } from "@gira-hs/model";
 import { FakeHomeServer } from "@gira-hs/protocol";
 import { GiraProductHost } from "./host.ts";
 import { CSRF_COOKIE } from "./app.ts";
-import { executeMcpTool } from "@gira-hs/mcp";
+import { executeMcpTool } from "gira-hs-mcp";
 import { EmbeddedBridgeSource } from "@gira-hs/integration-sdk";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../");

@@ -1,7 +1,7 @@
 {
   "name": "homebridge-gira-hs",
   "displayName": "Gira HomeServer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "HomeKit for the Gira HomeServer 4 via Homebridge, with its own web UI. Runs as server or as client of another Gira Bridge.",
   "keywords": [
     "gira",

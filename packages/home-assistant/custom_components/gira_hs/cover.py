@@ -1,5 +1,3 @@
-"""Blinds and shutters. The HomeServer moves them by direction (0 = up, 1 = down)."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -11,16 +9,13 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import GiraConfigEntry
 from .entity import GiraEntity, entities_for
 
-
 async def async_setup_entry(
     hass: HomeAssistant, entry: GiraConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     async_add_entities(entities_for(entry.runtime_data, "cover", GiraCover))
 
-
 class GiraCover(GiraEntity, CoverEntity):
     _attr_device_class = CoverDeviceClass.BLIND
-    # No position feedback: the state is what we last sent.
     _attr_assumed_state = True
 
     @property

@@ -11,7 +11,7 @@ export default defineConfig({
       neverBundle: ["homebridge"],
       onlyBundle: false,
       alwaysBundle: [
-        /^@gira-hs\//,
+        /^(@gira-hs\/|gira-hs-(sdk|mcp)$)/,
         "@modelcontextprotocol/sdk",
         "hono",
         "@hono/node-server",

@@ -1,6 +1,6 @@
 {
   "name": "@gira-hs/rest-client",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Optional Gira IoT REST API v2 client. Discovery never depends on REST.",
   "files": [
     "dist",

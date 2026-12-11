@@ -4,7 +4,6 @@ import { connectEvents } from "./ws.ts";
 
 export type Tone = "ok" | "warn" | "danger" | "idle";
 
-/** Live connection state shared by the sidebar and the dashboard. */
 export const connection = $state({
   loaded: false,
   status: "disconnected" as string,
@@ -54,7 +53,6 @@ let stopEvents: (() => void) | undefined;
 let pollTimer: ReturnType<typeof setInterval> | undefined;
 let users = 0;
 
-/** Start live updates (WebSocket + slow poll for lastError). Returns a stop function. */
 export function watchConnection(): () => void {
   users += 1;
   if (users === 1) {
@@ -65,7 +63,6 @@ export function watchConnection(): () => void {
         if (connection.status === "ready") {
           connection.lastError = undefined;
         } else if (["disconnected", "error", "reconnecting"].includes(connection.status)) {
-          // The error text is not part of the WS event; fetch it.
           void refreshConnection().catch(() => undefined);
         }
       }

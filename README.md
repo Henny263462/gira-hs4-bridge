@@ -38,8 +38,8 @@ API keys, integrations and diagnostics.
 | [`homebridge-gira-hs`](packages/homebridge)                              | Homebridge                                                                 | Server or client |
 | [Home Assistant add-on + `gira_hs` integration](packages/home-assistant) | Home Assistant                                                             | Server or client |
 | [`iobroker.gira-hs`](packages/iobroker)                                  | ioBroker                                                                   | Server or client |
-| [`@gira-hs/sdk`](packages/sdk)                                           | Your own Node.js apps                                                      | API client       |
-| [`@gira-hs/mcp`](packages/mcp)                                           | Claude, Cursor and other MCP clients                                       | API client       |
+| [`gira-hs-sdk`](packages/sdk)                                            | Your own Node.js apps                                                      | API client       |
+| [`gira-hs-mcp`](packages/mcp)                                            | Claude, Cursor and other MCP clients                                       | API client       |
 
 ## Server mode and client mode
 
@@ -58,7 +58,7 @@ Client mode   HomeServer ──QuadClient──▶ Standalone server [full Gira 
                                               ├──▶ Homebridge (client) ──▶ Apple Home
                                               ├──▶ Home Assistant (client) ──▶ entities
                                               ├──▶ ioBroker (client) ──▶ states
-                                              └──▶ your app (@gira-hs/sdk), AI (MCP)
+                                              └──▶ your app (gira-hs-sdk), AI (MCP)
 ```
 
 Use server mode with a single platform. With several platforms, run the standalone
@@ -93,7 +93,7 @@ server and an API key in client mode.
 ## Use it from your own code
 
 ```ts
-import { createGiraClient } from "@gira-hs/sdk";
+import { createGiraClient } from "gira-hs-sdk";
 
 const gira = createGiraClient({
   baseUrl: "http://bridge.local:8787",
@@ -106,7 +106,7 @@ gira.events.subscribe((event) => console.log(event.type, event.payload));
 ```
 
 Every bridge serves its OpenAPI description at `/api/v1/openapi.json`. AI assistants
-connect with `npx @gira-hs/mcp` or over HTTP at `/mcp`.
+connect with `npx gira-hs-mcp` or over HTTP at `/mcp`.
 [API, SDK & MCP docs](https://henny263462.github.io/gira-hs4-bridge/docs/sdk.html)
 
 ## Development

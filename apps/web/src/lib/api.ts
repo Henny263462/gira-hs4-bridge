@@ -49,8 +49,6 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       code: "NetworkError",
     });
   }
-  // Read text first: an empty body (204, a proxy error while the server restarts,
-  // a gateway page) must not surface as "Unexpected end of JSON input".
   const text = await response.text();
   let parsed: unknown = undefined;
   if (text) {

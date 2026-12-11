@@ -38,7 +38,6 @@ export function fetchActivity(params: ActivityParams = {}): Promise<ActivityResp
   return api<ActivityResponse>(`/api/v1/activity${query ? `?${query}` : ""}`);
 }
 
-/** Does a live entry belong to the current filter? */
 export function matches(entry: ActivityEntry, params: ActivityParams): boolean {
   if (params.kinds?.length && !params.kinds.includes(entry.kind)) return false;
   if (params.deviceId && entry.deviceId !== params.deviceId) return false;
@@ -55,7 +54,6 @@ export function valueText(entry: ActivityEntry, value = entry.value): string {
   return formatCapabilityValue(entry.capabilityKind ?? "", value);
 }
 
-/** One-line description: "Off → On", "21.5 °C", "Set to 50 %". */
 export function changeText(entry: ActivityEntry): { from?: string; to: string } {
   if (entry.kind === "connection") {
     return { to: connectionText(entry.status) };

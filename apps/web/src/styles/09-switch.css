@@ -1,0 +1,249 @@
+@media (max-width: 640px) {
+  .setting-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .setting-control {
+    justify-content: flex-start;
+  }
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 0.2rem;
+  gap: 0.2rem;
+  border: 1px solid var(--hairline);
+  border-radius: 0.6rem;
+  background: var(--fill);
+}
+
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 0;
+  background: transparent;
+  color: rgb(var(--fg-dim));
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.42rem;
+  font-size: 0.8rem;
+  font-weight: 550;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.segmented button:hover {
+  color: rgb(var(--fg));
+}
+
+.segmented button[aria-pressed="true"] {
+  background: rgb(var(--fg));
+  color: rgb(var(--primary-fg));
+}
+
+.segmented svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.switch {
+  position: relative;
+  display: inline-flex;
+  width: 2.4rem;
+  height: 1.4rem;
+  flex-shrink: 0;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.switch span {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgb(var(--line-strong));
+  transition: background-color 180ms ease;
+}
+
+.switch span::after {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 180ms var(--ease);
+}
+
+.switch input:checked + span {
+  background: rgb(var(--fg));
+}
+
+.dark .switch input:checked + span::after {
+  background: rgb(var(--primary-fg));
+}
+
+.switch input:checked + span::after {
+  transform: translateX(1rem);
+}
+
+.switch input:focus-visible + span {
+  outline: 2px solid rgb(var(--fg-muted));
+  outline-offset: 2px;
+}
+
+.switch input:disabled {
+  cursor: not-allowed;
+}
+
+.switch input:disabled + span {
+  opacity: 0.5;
+}
+
+.url-list {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.url-list a,
+.url-list code {
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.78rem;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--hairline);
+  border-radius: 0.4rem;
+  background: var(--fill);
+  overflow-wrap: anywhere;
+}
+
+.url-list a:hover {
+  border-color: rgb(var(--line-strong));
+}
+
+.note {
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  border: 1px solid rgb(var(--info-line));
+  background: rgb(var(--info-soft));
+  color: rgb(var(--info));
+}
+
+.note.warn {
+  border-color: rgb(var(--warn-line));
+  background: rgb(var(--warn-soft));
+  color: rgb(var(--warn));
+}
+
+.kv.compact dt,
+.kv.compact dd {
+  padding: 0.45rem 0;
+}
+
+.activity-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.activity-summary div {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+}
+
+.activity-summary strong {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-summary span {
+  font-size: 0.7rem;
+  color: rgb(var(--fg-dim));
+}
+
+.feed.scroll {
+  max-height: 19rem;
+  overflow-y: auto;
+}
+
+.bar-fill.other {
+  background: rgb(var(--fg-muted));
+}
+
+.diag-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.diag-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: rgb(var(--fg-dim));
+  cursor: pointer;
+}
+
+.diag-overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.875rem;
+}
+
+.diag-overview[data-tone="ok"] {
+  border-color: rgb(var(--ok-line));
+}
+
+.diag-overview[data-tone="warn"] {
+  border-color: rgb(var(--warn-line));
+}
+
+.diag-overview[data-tone="danger"] {
+  border-color: rgb(var(--danger-line));
+}
+
+.diag-score {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.diag-score h2 {
+  margin: 0 0 0.15rem;
+  font-size: 1.05rem;
+}
+
+.diag-score p {
+  margin: 0;
+  font-size: 0.8rem;
+}

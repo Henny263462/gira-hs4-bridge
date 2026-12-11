@@ -2,7 +2,6 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   pack: {
-    // ioBroker loads adapters with require(); ship one self-contained CJS file.
     entry: "src/main.ts",
     format: ["cjs"],
     shims: true,
@@ -13,7 +12,7 @@ export default defineConfig({
       neverBundle: ["@iobroker/adapter-core"],
       onlyBundle: false,
       alwaysBundle: [
-        /^@gira-hs\//,
+        /^(@gira-hs\/|gira-hs-(sdk|mcp)$)/,
         "@modelcontextprotocol/sdk",
         "hono",
         "@hono/node-server",

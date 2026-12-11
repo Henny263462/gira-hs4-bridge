@@ -1,4 +1,3 @@
-// Assemble the add-on build context: addon/app = bundled server + web UI.
 import { cp, mkdir, rm, writeFile, access } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

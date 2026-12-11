@@ -8,7 +8,6 @@
       copied = true;
       setTimeout(() => (copied = false), 1500);
     } catch {
-      /* clipboard unavailable (e.g. plain http on a phone) */
     }
   }
 </script>

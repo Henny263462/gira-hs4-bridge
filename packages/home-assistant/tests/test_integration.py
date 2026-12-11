@@ -1,5 +1,3 @@
-"""Loads the integration in a real Home Assistant against a real Gira Bridge."""
-
 from __future__ import annotations
 
 import asyncio
@@ -15,13 +13,11 @@ from custom_components.gira_hs.const import DOMAIN
 
 from tests.bridge_fixture import BridgeFixture
 
-
 @pytest.fixture(scope="module")
 def bridge():
     fixture = BridgeFixture()
     yield fixture
     fixture.close()
-
 
 async def _setup(hass: HomeAssistant, bridge: BridgeFixture) -> config_entries.ConfigEntry:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
@@ -33,14 +29,12 @@ async def _setup(hass: HomeAssistant, bridge: BridgeFixture) -> config_entries.C
     await hass.async_block_till_done()
     return result["result"]
 
-
 async def _wait(predicate, timeout: float = 5) -> None:
     for _ in range(int(timeout / 0.05)):
         if predicate():
             return
         await asyncio.sleep(0.05)
     raise AssertionError("condition not met in time")
-
 
 async def test_config_flow_rejects_bad_key(hass: HomeAssistant, bridge: BridgeFixture) -> None:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
@@ -49,7 +43,6 @@ async def test_config_flow_rejects_bad_key(hass: HomeAssistant, bridge: BridgeFi
     )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "invalid_auth"}
-
 
 async def test_entities_control_and_live_updates(hass: HomeAssistant, bridge: BridgeFixture) -> None:
     entry = await _setup(hass, bridge)
@@ -70,13 +63,11 @@ async def test_entities_control_and_live_updates(hass: HomeAssistant, bridge: Br
     assert state.state == STATE_ON
     assert abs(state.attributes["brightness"] - 128) <= 2
 
-    # The write went through the bridge to the (simulated) HomeServer.
     coordinator = entry.runtime_data
     device_id = dimmer.unique_id.removesuffix("_light")
     bridge_states = await coordinator.client.states()
     assert any(float(v) == 50 for k, v in bridge_states[device_id].items() if "brightness" in k)
 
-    # Change it elsewhere (another client) and wait for the live event.
     brightness_cap = next(c for c in coordinator.data["devices"][device_id]["capabilities"] if c["kind"] == "brightness")
     await coordinator.client.set_capability(device_id, brightness_cap["id"], 0)
     await _wait(lambda: hass.states.get(dimmer.entity_id).state == STATE_OFF)

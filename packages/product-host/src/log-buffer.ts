@@ -10,7 +10,6 @@ const LEVEL_ORDER: Record<LogLevel, number> = {
   trace: 4,
 };
 
-/** Keeps the most recent log entries in memory for the diagnostics page. */
 export class LogBuffer {
   private readonly entries: DiagnosticsLogEntry[] = [];
   private sequence = 0;
@@ -18,7 +17,6 @@ export class LogBuffer {
   constructor(private readonly capacity = 300) {}
 
   push(level: LogLevel, message: string, meta?: Record<string, unknown>): void {
-    // Only operational levels; debug/trace would flood the buffer.
     if (LEVEL_ORDER[level] > LEVEL_ORDER.info) {
       return;
     }
@@ -35,7 +33,6 @@ export class LogBuffer {
     }
   }
 
-  /** Newest first. */
   list(options: { limit?: number; minLevel?: LogLevel } = {}): DiagnosticsLogEntry[] {
     const max = LEVEL_ORDER[options.minLevel ?? "info"];
     const out = this.entries.filter((entry) => LEVEL_ORDER[entry.level] <= max).reverse();
@@ -79,7 +76,6 @@ function safeMeta(meta: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
-/** Wraps a logger so every entry is also recorded in the buffer. */
 export function teeLogger(
   base: Logger,
   buffer: LogBuffer,

@@ -1,0 +1,249 @@
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 550;
+  color: rgb(var(--fg-dim));
+  border: 1px solid var(--border);
+  background: rgb(var(--card));
+  border-radius: 999px;
+  padding: 0.25rem 0.8rem;
+  margin-bottom: 1.4rem;
+}
+
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: rgb(var(--ok));
+}
+
+.hero h1 {
+  font-size: clamp(2.2rem, 5.5vw, 3.6rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  margin: 0 auto 1.1rem;
+  max-width: 15ch;
+  font-weight: 700;
+}
+
+.hero p.lead {
+  font-size: 1.12rem;
+  color: rgb(var(--fg-dim));
+  max-width: 40rem;
+  margin: 0 auto 2rem;
+}
+
+.cta {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.section {
+  padding: 4.5rem 0;
+}
+
+.section + .section {
+  border-top: 1px solid var(--hairline);
+}
+
+.section-head {
+  max-width: 40rem;
+  margin-bottom: 2.25rem;
+}
+
+.section-head h2 {
+  font-size: clamp(1.6rem, 3.2vw, 2.1rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  margin: 0 0 0.6rem;
+}
+
+.section-head p {
+  color: rgb(var(--fg-dim));
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+.card {
+  background: rgb(var(--card));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.card p {
+  margin: 0;
+  color: rgb(var(--fg-dim));
+  font-size: 0.9rem;
+}
+
+.card .icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.card .icon svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.card a.more {
+  margin-top: auto;
+  padding-top: 0.6rem;
+  font-size: 0.88rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.card a.more:hover {
+  text-decoration: underline;
+}
+
+.card code.one {
+  display: block;
+  background: var(--fill);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.6rem;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.modes {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+
+.node {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 550;
+  background: rgb(var(--bg));
+}
+
+.node.solid {
+  background: rgb(var(--primary));
+  color: rgb(var(--primary-fg));
+  border-color: transparent;
+}
+
+.arrow {
+  color: rgb(var(--fg-muted));
+  font-size: 0.85rem;
+}
+
+.checks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.9rem 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: 1.2rem 1fr;
+  gap: 0.6rem;
+  font-size: 0.92rem;
+  color: rgb(var(--fg-dim));
+}
+
+.checks li b {
+  color: rgb(var(--fg));
+  font-weight: 600;
+}
+
+.checks svg {
+  margin-top: 0.25rem;
+  color: rgb(var(--ok));
+}
+
+.docs {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: 3rem;
+}
+
+.docs-nav {
+  position: sticky;
+  top: 5rem;
+  align-self: start;
+  font-size: 0.9rem;
+}
+
+.docs-nav ul {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+}
+
+.nav-group {
+  margin: 0 0 0.35rem 0.6rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 650;
+  color: rgb(var(--fg-muted));
+}
+
+.docs-nav a {
+  display: block;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  color: rgb(var(--fg-dim));
+}
+
+.docs-nav a:hover {
+  background: var(--fill);
+  color: rgb(var(--fg));
+}
+
+.docs-nav a[aria-current="page"] {
+  background: var(--fill-hover);
+  color: rgb(var(--fg));
+  font-weight: 550;
+}
+
+.prose {
+  max-width: 46rem;
+  min-width: 0;
+}

@@ -33,7 +33,6 @@
     },
   ];
 
-  // Client instances have no HomeServer of their own; that page configures the server instead.
   let groups = $derived(
     baseGroups.map((group) => ({
       ...group,

@@ -1,6 +1,6 @@
 {
   "name": "@gira-hs/discovery",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "HomeServer discovery: project download, parse, visibility, capabilities, optional REST merge.",
   "files": [
     "dist",

@@ -6,7 +6,6 @@ import { createLogger } from "@gira-hs/model";
 import { GiraIoBrokerAdapter, type GiraNativeConfig, type IoBrokerApi } from "./adapter.ts";
 
 const ADAPTER_NAME = "gira-hs";
-// dist/main.cjs → package root (import.meta.url is shimmed in the CJS build)
 const here = dirname(fileURLToPath(import.meta.url));
 const packageRoot = join(here, "..");
 
@@ -32,7 +31,6 @@ export function createAdapter(options: Partial<utils.AdapterOptions> = {}): util
     ...options,
     name: ADAPTER_NAME,
     ready: async () => {
-      // Each instance keeps its users, keys and HomeServer login in its own folder.
       const dataDir = join(utils.getAbsoluteInstanceDataDir(adapter), "bridge");
       gira = new GiraIoBrokerAdapter(adapter as unknown as IoBrokerApi, {
         config: adapter.config as GiraNativeConfig,
@@ -61,7 +59,6 @@ export function createAdapter(options: Partial<utils.AdapterOptions> = {}): util
 
 export default createAdapter;
 
-// js-controller starts the adapter as its own process (common.compact is false).
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   createAdapter();
 }

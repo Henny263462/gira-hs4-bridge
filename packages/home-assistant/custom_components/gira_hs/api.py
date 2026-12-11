@@ -1,8 +1,3 @@
-"""Client for the Gira Bridge REST API and live event socket.
-
-Kept free of Home Assistant imports so it can be tested on its own.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -18,25 +13,19 @@ _LOGGER = logging.getLogger(__name__)
 
 API_PREFIX = "/api/v1"
 
-
 class GiraBridgeError(Exception):
-    """The bridge could not be reached or answered with an error."""
-
+    pass
 
 class GiraAuthError(GiraBridgeError):
-    """The API key was rejected or lacks the needed access."""
-
+    pass
 
 def normalize_url(value: str) -> str:
-    """Accept '192.168.1.20:8787' or a full URL; return 'http://host:port'."""
     url = value.strip().rstrip("/")
     if not url.startswith(("http://", "https://")):
         url = f"http://{url}"
     return url
 
-
 class GiraBridgeClient:
-    """Talks to a Gira Bridge (standalone, add-on, Homebridge or ioBroker)."""
 
     def __init__(self, session: aiohttp.ClientSession, url: str, api_key: str) -> None:
         self._session = session
@@ -75,7 +64,6 @@ class GiraBridgeClient:
         return await self._request("GET", "/rooms")
 
     async def states(self) -> dict[str, dict[str, Any]]:
-        """Values of every device, keyed by device id."""
         items = await self._request("GET", "/states")
         return {item["deviceId"]: item.get("values", {}) for item in items or []}
 
@@ -92,7 +80,6 @@ class GiraBridgeClient:
         on_connection: Callable[[bool], None] | None = None,
         retry_seconds: float = 5,
     ) -> None:
-        """Receive live events until cancelled; reconnects after errors."""
         ws_url = f"{self.url.replace('http', 'ws', 1)}{API_PREFIX}/ws"
         while True:
             try:
@@ -118,7 +105,6 @@ class GiraBridgeClient:
             if on_connection:
                 on_connection(False)
             await asyncio.sleep(retry_seconds)
-
 
 def _message(text: str) -> str | None:
     try:

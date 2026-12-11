@@ -1,6 +1,6 @@
 {
   "name": "@gira-hs/integration-sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Integration SDK for Gira HomeServer runtimes. No Homebridge dependency.",
   "files": [
     "dist",
@@ -21,7 +21,7 @@
     "@gira-hs/api-contract": "workspace:*",
     "@gira-hs/model": "workspace:*",
     "@gira-hs/runtime": "workspace:*",
-    "@gira-hs/sdk": "workspace:*"
+    "gira-hs-sdk": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",

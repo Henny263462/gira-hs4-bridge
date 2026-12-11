@@ -1,0 +1,246 @@
+.split-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.split-temp {
+  color: rgb(var(--fg-muted));
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.detail-title h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.detail-title p {
+  margin: 0.15rem 0 0;
+  color: rgb(var(--fg-muted));
+  font-size: 0.8rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  flex: 1 1 16rem;
+  max-width: 24rem;
+}
+
+.search svg {
+  position: absolute;
+  top: 50%;
+  left: 0.7rem;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: rgb(var(--fg-muted));
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  padding-left: 2.1rem;
+}
+
+.toolbar-select {
+  min-width: 10rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.1rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  background: var(--glass);
+  color: rgb(var(--fg-dim));
+  font-size: 0.8rem;
+  font-weight: 550;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.chip span {
+  color: rgb(var(--fg-muted));
+  font-variant-numeric: tabular-nums;
+}
+
+.chip:hover {
+  color: rgb(var(--fg));
+}
+
+.chip[aria-pressed="true"] {
+  border-color: rgb(var(--fg));
+  background: rgb(var(--fg));
+  color: rgb(var(--primary-fg));
+}
+
+.chip[aria-pressed="true"] span {
+  color: rgb(var(--primary-fg) / 0.7);
+}
+
+.table-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.data-table th {
+  padding: 0;
+  border-bottom: 1px solid var(--hairline);
+  color: rgb(var(--fg-muted));
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.data-table th button {
+  width: 100%;
+  padding: 0.65rem 1rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.data-table th[aria-sort="ascending"] {
+  color: rgb(var(--fg));
+}
+
+.data-table td {
+  padding: 0.45rem 1rem;
+  border-bottom: 1px solid var(--hairline);
+  vertical-align: middle;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table tbody tr:hover {
+  background: var(--glass-hover);
+}
+
+.cell-device {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-weight: 550;
+}
+
+.cell-icon {
+  width: 1.85rem;
+  height: 1.85rem;
+}
+
+.data-table tr.on .cell-icon {
+  background: rgb(var(--fg));
+  color: rgb(var(--primary-fg));
+}
+
+.cell-state {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.data-table tr:not(.on) .cell-state {
+  color: rgb(var(--fg-muted));
+}
+
+.data-table .col-control {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.data-table .col-control .dc {
+  justify-content: flex-end;
+}
+
+@media (max-width: 760px) {
+  .data-table .col-room,
+  .data-table .col-type {
+    display: none;
+  }
+  .data-table td,
+  .data-table th button {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  color: rgb(var(--fg-muted));
+  font-size: 0.8rem;
+}
+
+.crumbs a:hover {
+  color: rgb(var(--fg));
+}
+
+.device-head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+
+.device-head-icon {
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius);
+}
+
+.device-head p {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}

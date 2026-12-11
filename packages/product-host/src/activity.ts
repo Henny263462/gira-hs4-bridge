@@ -15,7 +15,6 @@ export const ACTIVITY_KINDS: ActivityKind[] = ["state", "measurement", "command"
 
 const HOUR = 3_600_000;
 const MEASUREMENT_KINDS = new Set(["current_temperature", "numeric"]);
-/** Capability kinds whose values are commands or noise rather than state. */
 const IGNORED_KINDS = new Set(["momentary", "pin", "tilt", "scene_learn", "generic"]);
 const CONNECTION_STATES = new Set(["ready", "disconnected", "error", "reconnecting"]);
 const ORIGINS = new Set<ActivityOrigin>([
@@ -37,26 +36,18 @@ export interface ActivityQuery {
   roomId?: string;
   kinds?: ActivityKind[];
   q?: string;
-  /** Return entries older than this id (pagination). */
   before?: number;
   limit?: number;
   bucketMs?: number;
 }
 
 export interface ActivityLogOptions {
-  /** JSONL file; omit to keep history in memory only. */
   file?: string;
   retentionMs?: number;
   maxEntries?: number;
   now?: () => number;
 }
 
-/**
- * Server-side history of everything that happened on the HomeServer: state
- * changes from wall switches and logic, measurements, commands sent through
- * the bridge, and connection changes. Runs whether or not a browser is open,
- * keeps the last `retentionMs` (12 h) and survives restarts via a JSONL file.
- */
 export class ActivityLog extends EventEmitter {
   readonly retentionMs: number;
   private readonly maxEntries: number;
@@ -96,9 +87,7 @@ export class ActivityLog extends EventEmitter {
       try {
         const entry = JSON.parse(line) as ActivityEntry;
         if (Date.parse(entry.at) >= cutoff) loaded.push(entry);
-      } catch {
-        /* skip a torn last line */
-      }
+      } catch {}
     }
     this.entries = loaded.slice(-this.maxEntries);
     this.seq = this.entries.reduce((max, entry) => Math.max(max, entry.id), 0);
@@ -106,7 +95,6 @@ export class ActivityLog extends EventEmitter {
     await this.compact();
   }
 
-  /** Listen to every runtime of the bridge. Returns a detach function. */
   attach(bridge: BridgeManager): () => void {
     const onEvent = (id: string, event: { type: string } & Record<string, unknown>): void => {
       this.handle(bridge.get(id), id, event);
@@ -131,7 +119,6 @@ export class ActivityLog extends EventEmitter {
       if (!CONNECTION_STATES.has(status) || this.lastStatus.get(connectionId) === status) return;
       const previous = this.lastStatus.get(connectionId);
       this.lastStatus.set(connectionId, status);
-      // The very first "ready" after start is not news.
       if (previous === undefined && status === "ready") return;
       this.record({ kind: "connection", status, origin: "homeserver" });
       return;
@@ -141,7 +128,6 @@ export class ActivityLog extends EventEmitter {
       const value = event.value as string | number;
       const previous = this.lastValues.get(ko);
       this.lastValues.set(ko, value);
-      // Scan values only seed the baseline; live values that did not change are noise.
       if (event.source !== "live" || previous === value || !runtime) return;
       for (const device of runtime.devices) {
         const capability = device.capabilities.find((item) => item.ko === ko);
@@ -219,7 +205,6 @@ export class ActivityLog extends EventEmitter {
     const items: ActivityEntry[] = [];
     let total = 0;
 
-    // Newest first.
     for (let index = this.entries.length - 1; index >= 0; index -= 1) {
       const entry = this.entries[index]!;
       const at = Date.parse(entry.at);
@@ -266,13 +251,10 @@ export class ActivityLog extends EventEmitter {
     const file = this.file;
     this.writing = this.writing
       .then(() => appendFile(file, lines, { mode: 0o600 }))
-      .catch(() => {
-        /* history is best effort; never crash the host over it */
-      });
+      .catch(() => {});
     return this.writing;
   }
 
-  /** Rewrite the file with only the entries inside the retention window. */
   async compact(): Promise<void> {
     if (!this.file) return;
     await this.flush();

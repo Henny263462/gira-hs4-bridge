@@ -1,6 +1,6 @@
 {
   "name": "@gira-hs/model",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Normalized Gira HomeServer domain model, IDs, errors, and logging.",
   "files": [
     "dist",

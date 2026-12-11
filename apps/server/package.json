@@ -1,6 +1,6 @@
 {
   "name": "@gira-hs/server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Standalone launcher for the shared Gira product host.",
   "bin": {
     "gira-hs-server": "./dist/index.mjs"

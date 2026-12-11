@@ -1,0 +1,241 @@
+.comp-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.8rem 1.25rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.comp-list li:last-child {
+  border-bottom: 0;
+}
+
+.comp-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--fill-hover);
+  color: rgb(var(--fg-dim));
+}
+
+.comp-icon[data-tone="ok"] {
+  background: rgb(var(--ok-soft));
+  color: rgb(var(--ok));
+}
+
+.comp-icon[data-tone="warn"] {
+  background: rgb(var(--warn-soft));
+  color: rgb(var(--warn));
+}
+
+.comp-icon[data-tone="danger"] {
+  background: rgb(var(--danger-soft));
+  color: rgb(var(--danger));
+}
+
+.comp-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.comp-text strong {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.comp-text span {
+  color: rgb(var(--fg-dim));
+  font-size: 0.8rem;
+}
+
+.comp-state {
+  flex-shrink: 0;
+  color: rgb(var(--fg-dim));
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.comp-state[data-tone="ok"] {
+  color: rgb(var(--ok));
+}
+
+.comp-state[data-tone="warn"] {
+  color: rgb(var(--warn));
+}
+
+.comp-state[data-tone="danger"] {
+  color: rgb(var(--danger));
+}
+
+@media (max-width: 640px) {
+  .comp-state {
+    display: none;
+  }
+}
+
+.log-sec .sec-head {
+  flex-wrap: wrap;
+  padding-bottom: 1rem;
+}
+
+.log-list.terminal {
+  max-height: 34rem;
+  border: 0;
+  border-top: 1px solid var(--glass-border);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.raw-json.sec {
+  margin-top: 1rem;
+  padding: 0.9rem 1.25rem;
+}
+
+.integ-logo.brand svg {
+  stroke: none;
+  width: 58%;
+  height: 58%;
+}
+
+.integ-logo.brand.filled {
+  border-color: transparent;
+}
+
+.integ-logo.brand.filled svg {
+  width: 62%;
+  height: 62%;
+}
+
+.dark .integ-logo[data-dark-brand] svg {
+  fill: rgb(var(--fg)) !important;
+}
+
+.setup-steps {
+  margin: 0;
+  padding: 0.5rem 1.25rem 1.4rem;
+  list-style: none;
+  counter-reset: step;
+}
+
+.setup-steps li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.9rem 0 0.9rem 2.6rem;
+  counter-increment: step;
+}
+
+.setup-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0.85rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  background: var(--glass);
+  font-size: 0.8rem;
+  font-weight: 700;
+  z-index: 1;
+}
+
+.setup-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: calc(0.875rem - 0.5px);
+  top: 2.6rem;
+  bottom: -0.85rem;
+  width: 1px;
+  background: var(--glass-edge);
+}
+
+.setup-step-text {
+  display: grid;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.setup-step-text strong {
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.setup-step-text p {
+  margin: 0;
+  color: rgb(var(--fg-dim));
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.setup-steps .btn {
+  flex-shrink: 0;
+}
+
+.ctx-menu {
+  position: fixed;
+  z-index: 200;
+  min-width: 13.5rem;
+  padding: 0.3rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  background: var(--glass-strong);
+  box-shadow: var(--shadow-pop);
+  animation: ctx-in 110ms var(--ease);
+}
+
+@keyframes ctx-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.ctx-title {
+  padding: 0.4rem 0.6rem 0.35rem;
+  overflow: hidden;
+  color: rgb(var(--fg-muted));
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 16rem;
+}
+
+.ctx-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: none;
+  color: rgb(var(--fg));
+  font: inherit;
+  font-size: 0.84rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ctx-menu button:hover:not(:disabled),
+.ctx-menu button:focus-visible {
+  outline: none;
+  background: var(--fill-hover);
+}
+
+.ctx-menu button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ctx-menu button.danger {
+  color: rgb(var(--danger));
+}

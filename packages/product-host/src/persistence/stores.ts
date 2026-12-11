@@ -38,9 +38,7 @@ export interface PublicConfig {
   port: number;
   homekit?: HomeKitPublicConfig;
   mcp?: McpPublicConfig;
-  /** Device ids the user hid from the bridge. */
   excludedDevices?: string[];
-  /** Client mode: the server instance this host forwards to. */
   instance?: { remoteUrl?: string };
 }
 
@@ -55,7 +53,6 @@ export interface SecretMap {
   serviceTokens: Record<string, string>;
   apiKeyHashes: Record<string, string>;
   homekit?: HomeKitSecrets;
-  /** Client mode: API key for the server instance. */
   remoteApiKey?: string;
 }
 
@@ -102,7 +99,6 @@ async function readJson<T>(path: string, fallback: T): Promise<T> {
       const raw = await readFile(path, "utf8");
       return JSON.parse(raw) as T;
     } catch (error) {
-      // A writer may be replacing the file right now (Windows); try again shortly.
       if (attempt < 5 && isTransientFsError(error)) {
         await new Promise((resolve) => setTimeout(resolve, 5 * (attempt + 1)));
         continue;

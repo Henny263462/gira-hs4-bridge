@@ -1,0 +1,242 @@
+.subnav a {
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-sm);
+  color: rgb(var(--fg-dim));
+  font-size: 0.86rem;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.subnav a:hover {
+  background: var(--fill);
+  color: rgb(var(--fg));
+}
+
+.subnav a[aria-current="true"] {
+  background: var(--fill-hover);
+  color: rgb(var(--fg));
+}
+
+.sec[id] {
+  scroll-margin-top: 5rem;
+}
+
+.prop-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  margin-bottom: 1rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  background: var(--glass);
+  overflow: hidden;
+}
+
+.prop {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.9rem 1.1rem;
+  border-right: 1px solid var(--glass-border);
+  margin-right: -1px;
+  min-width: 0;
+}
+
+.prop span {
+  color: rgb(var(--fg-muted));
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.prop strong {
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ph + .chips,
+.prop-strip + .chips {
+  margin-bottom: 1rem;
+}
+
+.integ-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1rem;
+}
+
+.integ-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 12rem;
+  padding: 1.1rem 1.15rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  background: var(--glass);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+a.integ-card:hover {
+  border-color: rgb(var(--fg) / 0.28);
+}
+
+a.integ-card:focus-visible {
+  outline: 2px solid rgb(var(--fg) / 0.5);
+  outline-offset: 2px;
+}
+
+.integ-card.soon {
+  background: transparent;
+  border-style: dashed;
+}
+
+.integ-card.soon .integ-logo,
+.integ-card.soon strong {
+  opacity: 0.55;
+}
+
+.integ-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+}
+
+.integ-card strong {
+  font-size: 0.98rem;
+  font-weight: 650;
+}
+
+.integ-card p {
+  margin: 0;
+  color: rgb(var(--fg-dim));
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.integ-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 0.9rem;
+  color: rgb(var(--fg-muted));
+  font-size: 0.76rem;
+  font-weight: 550;
+}
+
+.integ-card-foot svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.integ-logo {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  flex-shrink: 0;
+  border: 1px solid var(--glass-edge);
+  border-radius: 0.65rem;
+  background: var(--fill);
+}
+
+.integ-logo.lg {
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: 0.85rem;
+}
+
+.integ-logo svg {
+  width: 55%;
+  height: 55%;
+  fill: none;
+  stroke: rgb(var(--fg));
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 1rem;
+  color: rgb(var(--fg-dim));
+  font-size: 0.84rem;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: rgb(var(--fg));
+}
+
+.back-link svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.integ-detail-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.integ-detail-head .ph {
+  flex: 1;
+}
+
+.integ-detail-head .integ-logo {
+  margin-bottom: 1.5rem;
+}
+
+.detail-split {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 1000px) {
+  .detail-split {
+    grid-template-columns: 21rem minmax(0, 1fr);
+  }
+
+  .detail-split.aside-right {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+  }
+}
+
+.pair-card {
+  display: grid;
+  gap: 1.1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  background: var(--glass);
+}
+
+@media (min-width: 1000px) {
+  .pair-card {
+    position: sticky;
+    top: 5rem;
+  }
+}

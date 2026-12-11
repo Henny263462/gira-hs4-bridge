@@ -1,7 +1,3 @@
-// Tiny build-time syntax highlighter for the code blocks on the website.
-// Covers what the docs use: TypeScript/JavaScript, JSON, YAML and shell.
-// Existing <span class="c">…</span> annotations in the source are kept as comments.
-
 const KEYWORDS = new Set([
   "import",
   "from",
@@ -80,7 +76,6 @@ function highlightText(text) {
   return out + escape(text.slice(last));
 }
 
-/** Highlight every <pre><code>…</code></pre> block in an HTML page. */
 export function highlightCode(html) {
   return html.replace(/<pre><code>([\s\S]*?)<\/code><\/pre>/g, (_, body) => {
     const parts = body.split(/(<span class="c">[\s\S]*?<\/span>)/);

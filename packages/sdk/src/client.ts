@@ -21,7 +21,6 @@ export interface GiraClientOptions {
   apiKey: string;
 }
 
-/** Error returned by the bridge API. `status` is the HTTP status, `code` the API error code. */
 export class GiraApiError extends Error {
   readonly status: number;
   readonly code: string | undefined;
@@ -35,27 +34,21 @@ export class GiraApiError extends Error {
 }
 
 export interface ActivityQuery {
-  /** ISO time or Date. Default: start of the recorded history. */
   since?: string | Date;
   until?: string | Date;
   deviceId?: string;
   roomId?: string;
-  /** Free-text search over device and room names. */
   q?: string;
   kinds?: ActivityKind[];
-  /** Entry id to page backwards from (use the last id of the previous page). */
   before?: number;
   limit?: number;
-  /** Histogram bucket size, at least 60000. */
   bucketMs?: number;
 }
 
 export type EventConnectionState = "open" | "closed";
 
 export interface SubscribeOptions {
-  /** Reconnect after the socket closes. Default true. */
   reconnect?: boolean;
-  /** Called when the event socket opens or closes. */
   onConnection?: (state: EventConnectionState) => void;
 }
 
@@ -68,7 +61,6 @@ export interface GiraClient {
     list(): Promise<DeviceDto[]>;
     get(id: string): Promise<DeviceDto>;
     getState(id: string): Promise<DeviceStateDto>;
-    /** States of all devices in one call. */
     states(): Promise<DeviceStateDto[]>;
     setCapability(
       deviceId: string,
@@ -77,11 +69,9 @@ export interface GiraClient {
     ): Promise<void>;
   };
   activity: { list(query?: ActivityQuery): Promise<ActivityResponse> };
-  /** Server or client mode of the instance (needs an admin key). */
   instance: {
     get(options?: { probe?: boolean }): Promise<InstanceResponse>;
     test(target: InstanceWriteBody): Promise<InstanceRemoteInfo>;
-    /** Point a client-mode instance at another bridge server. */
     set(target: InstanceWriteBody): Promise<InstanceResponse>;
   };
   integrations: { list(): Promise<IntegrationsResponse> };

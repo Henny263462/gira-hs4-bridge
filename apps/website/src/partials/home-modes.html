@@ -1,0 +1,114 @@
+<section class="section" id="modes">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">Server &amp; client</span>
+      <h2>A whole server, or just a client</h2>
+      <p>
+        In <strong>server mode</strong> the complete Gira Bridge server runs inside the package. In
+        <strong>client mode</strong> the package is only a client that talks to a standalone server
+        through its API.
+      </p>
+    </div>
+
+    <div class="diagram" data-diagram>
+      <div class="seg" role="tablist" aria-label="Mode">
+        <button type="button" role="tab" aria-selected="true" data-mode="server">
+          Server mode
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-mode="client">
+          Client mode
+        </button>
+      </div>
+
+      <div class="diagram-panel" data-panel="server" role="tabpanel">
+        <div class="flowmap">
+          <div class="fnode hs">
+            <span class="hs-ico" aria-hidden="true"></span><b>Gira HomeServer</b
+            ><small>4.13 · QuadClient</small>
+          </div>
+          <div class="wire"><span>QuadClient WSS</span></div>
+          <div class="fnode big">
+            <div class="big-head">
+              <span class="cycle-logo" data-cycle-logo>{{tile:homebridge}}</span
+              ><b><span data-cycle-name>Homebridge</span> · server mode</b>
+            </div>
+            <div class="inner-title">The full Gira Bridge server runs inside</div>
+            <div class="chips">
+              <span>HomeServer connection</span><span>Devices &amp; rooms</span
+              ><span>12 h history</span><span>Web UI</span><span>REST + WebSocket</span
+              ><span>API keys</span><span>MCP</span>
+            </div>
+          </div>
+          <div class="wire"><span data-cycle-wire>HomeKit</span></div>
+          <div class="fnode out">
+            <span class="cycle-logo" data-cycle-out>{{tile:homekit}}</span
+            ><b data-cycle-out-name>Apple Home</b>
+          </div>
+        </div>
+        <template id="cycle-data">
+          <span data-name="Homebridge" data-wire="HomeKit" data-out="Apple Home"
+            >{{tile:homebridge}}|{{tile:homekit}}</span
+          >
+          <span data-name="Home Assistant" data-wire="entities" data-out="Home Assistant"
+            >{{tile:homeassistant}}|{{tile:homeassistant}}</span
+          >
+          <span data-name="ioBroker" data-wire="states" data-out="ioBroker scripts"
+            >{{tile:iobroker}}|{{tile:iobroker}}</span
+          >
+          <span data-name="Standalone" data-wire="HomeKit" data-out="Apple Home"
+            >{{tile:docker}}|{{tile:homekit}}</span
+          >
+        </template>
+        <p class="diagram-note">
+          One package does everything: it logs in to the HomeServer, keeps states and history, and
+          serves the web UI, API and MCP. Good if you use one platform.
+        </p>
+      </div>
+
+      <div class="diagram-panel" data-panel="client" role="tabpanel" hidden>
+        <div class="flowmap">
+          <div class="fnode hs">
+            <span class="hs-ico" aria-hidden="true"></span><b>Gira HomeServer</b
+            ><small>4.13 · QuadClient</small>
+          </div>
+          <div class="wire"><span>one connection</span></div>
+          <div class="fnode big">
+            <div class="big-head">{{tile:docker}}<b>Standalone server</b></div>
+            <div class="inner-title">The full Gira Bridge server</div>
+            <div class="chips">
+              <span>HomeServer connection</span><span>12 h history</span><span>Web UI</span
+              ><span>API</span><span>MCP</span>
+            </div>
+          </div>
+          <div class="wire api"><span>API · REST + WebSocket</span></div>
+          <div class="fstack">
+            <div class="fnode client">
+              {{tile:homebridge}}
+              <div><b>Homebridge</b><small>client · web UI + HomeKit</small></div>
+            </div>
+            <div class="fnode client">
+              {{tile:homeassistant}}
+              <div><b>Home Assistant</b><small>client · web UI + entities</small></div>
+            </div>
+            <div class="fnode client">
+              {{tile:iobroker}}
+              <div><b>ioBroker</b><small>client · web UI + states</small></div>
+            </div>
+            <div class="fnode client">
+              {{tile:typescript}}
+              <div><b>Your app</b><small>gira-hs-sdk</small></div>
+            </div>
+          </div>
+        </div>
+        <p class="diagram-note">
+          Only the standalone server talks to the HomeServer and keeps states, hidden devices and
+          history. The clients have no HomeServer login. They get their devices from the server API
+          with an API key and keep their own web UI and users.
+        </p>
+      </div>
+    </div>
+    <p class="section-link">
+      <a href="docs/client-mode.html">How server and client mode work →</a>
+    </p>
+  </div>
+</section>

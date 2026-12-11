@@ -28,7 +28,6 @@ export class BridgeManager extends EventEmitter {
     return this.list()[0];
   }
 
-  /** Hide devices from every runtime (API, HomeKit, MCP, integrations). */
   setExcluded(ids: Iterable<string>): void {
     this.excluded = new Set(ids);
     for (const runtime of this.runtimes.values()) {

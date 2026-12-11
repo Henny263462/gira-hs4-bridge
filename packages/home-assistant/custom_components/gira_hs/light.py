@@ -1,5 +1,3 @@
-"""Lights and dimmers."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -12,12 +10,10 @@ from . import GiraConfigEntry
 from .entity import GiraEntity, entities_for
 from .mapping import as_float, is_on
 
-
 async def async_setup_entry(
     hass: HomeAssistant, entry: GiraConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     async_add_entities(entities_for(entry.runtime_data, "light", GiraLight))
-
 
 class GiraLight(GiraEntity, LightEntity):
     @property
@@ -42,7 +38,6 @@ class GiraLight(GiraEntity, LightEntity):
         power = is_on(self.value("on")) if "on" in self.spec.caps else None
         percent = as_float(self.value("brightness"))
         if power is None and percent is not None:
-            # No power value from the HomeServer yet: a level above 0 means on.
             return percent > 0
         return power
 

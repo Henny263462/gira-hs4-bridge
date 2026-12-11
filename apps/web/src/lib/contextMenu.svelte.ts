@@ -1,4 +1,3 @@
-/** Right-click menu for a device, rendered once by the layout. */
 export const deviceMenu = $state({ open: false, x: 0, y: 0, deviceId: "" });
 
 export function openDeviceMenu(event: MouseEvent, deviceId: string): void {

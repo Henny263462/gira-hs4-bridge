@@ -1,0 +1,243 @@
+.range-control input {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  accent-color: rgb(var(--primary));
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.range-limits {
+  display: flex;
+  justify-content: space-between;
+  color: rgb(var(--fg-muted));
+  font-size: 0.7rem;
+}
+
+.scope-list {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+}
+
+.scope-list label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: rgb(var(--fg-dim));
+}
+
+.filter-bar,
+.connection-warning {
+  margin: 0 0 1.25rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-sm);
+  color: rgb(var(--fg-dim));
+  font-size: 0.83rem;
+}
+
+.connection-warning {
+  background: rgb(var(--warn-soft));
+  color: rgb(var(--warn));
+}
+
+.placement-list {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin: -0.5rem 0 1.5rem;
+}
+
+.capability-grid {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.capability-card {
+  display: flex;
+  min-height: 150px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin: 0 0 1.5rem;
+  padding: 0.25rem;
+  border-radius: 0.85rem;
+}
+
+.tabs a {
+  padding: 0.4rem 0.85rem;
+  border-radius: 0.6rem;
+  color: rgb(var(--fg-dim));
+  font-size: 0.83rem;
+  font-weight: 550;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.tabs a:hover {
+  color: rgb(var(--fg));
+}
+
+.tabs a.active {
+  background: rgb(var(--fg));
+  color: rgb(var(--primary-fg));
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.65rem 0.5rem;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 0.85rem;
+}
+
+th {
+  color: rgb(var(--fg-dim));
+  font-weight: 550;
+  width: 42%;
+}
+
+tr:last-child th,
+tr:last-child td {
+  border-bottom: 0;
+}
+
+pre {
+  overflow: auto;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--code-bg));
+  color: rgb(var(--code-fg));
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+code {
+  font-family: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.82em;
+}
+
+p code,
+li code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+  background: var(--fill);
+}
+
+.card ul {
+  margin: 0.75rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.card li {
+  margin-bottom: 0.4rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.boot {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+}
+
+.boot-card {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  animation: page-in 400ms var(--ease);
+}
+
+.boot-card .logo {
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+.spinner {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid rgb(var(--fg) / 0.12);
+  border-right-color: rgb(var(--fg));
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.spinner.lg {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-width: 2.5px;
+}
+
+.loading-block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 140px;
+  color: rgb(var(--fg-dim));
+}
+
+.skeleton {
+  display: block;
+  border-radius: 0.45rem;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--fg) / 0.05) 0%,
+    rgb(var(--fg) / 0.1) 46%,
+    rgb(var(--fg) / 0.05) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.3s ease-in-out infinite;
+}
+
+.skeleton-card {
+  pointer-events: none;
+}
+
+.sk-title {
+  height: 0.9rem;
+  width: 48%;
+  margin-bottom: 0.9rem;
+}
+
+.sk-line {
+  height: 0.75rem;
+  width: 72%;
+}
+
+.auth-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 4.5rem 1rem 2rem;
+  position: relative;
+}
+
+.auth-card {
+  width: min(400px, 100%);
+  padding: 2rem 1.75rem 1.75rem;
+  border-radius: 1.5rem;
+  animation: page-in 450ms var(--ease);
+}

@@ -1,7 +1,3 @@
-// Builds the static website into dist/. No dependencies: pages are HTML
-// fragments with a JSON header comment, wrapped in src/layout.html.
-//
-//   node apps/website/build.mjs
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +9,6 @@ const out = join(root, "dist");
 
 const REPO = "https://github.com/Henny263462/gira-hs4-bridge";
 
-/** Docs sidebar: [group, [[slug, label], ...]] */
 const NAV = [
   ["Start", [["index", "Getting started"]]],
   [
@@ -39,7 +34,6 @@ const layout = readFileSync(join(src, "layout.html"), "utf8");
 const brands = JSON.parse(readFileSync(join(src, "brands.json"), "utf8"));
 const HOUSE =
   "M12 2.6 1.9 10.4a.9.9 0 0 0 1.1 1.4L4 11v9.1c0 .8.6 1.4 1.4 1.4h4.4v-6.3h4.4v6.3h4.4c.8 0 1.4-.6 1.4-1.4V11l1 .8a.9.9 0 0 0 1.1-1.4Z";
-// Brands that are (near) black get currentColor so they work in dark mode.
 const INK = new Set(["mcp", "apple", "github", "homebridge"]);
 
 function brandSvg(name) {
@@ -52,7 +46,6 @@ function brandSvg(name) {
   return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="${fill}"><path d="${brand.path}"/></svg>`;
 }
 
-/** {{brand:x}} inline mark, {{tile:x}} mark on a rounded tile. */
 function expandBrands(html) {
   return html
     .replace(/\{\{brand:([a-z-]+)\}\}/g, (_, name) => brandSvg(name))
@@ -69,7 +62,12 @@ function page(file) {
   const text = readFileSync(file, "utf8");
   const match = /^<!--\s*(\{[\s\S]*?\})\s*-->\s*/.exec(text);
   if (!match) throw new Error(`${file}: missing header comment`);
-  return { meta: JSON.parse(match[1]), body: text.slice(match[0].length) };
+  const body = text
+    .slice(match[0].length)
+    .replace(/\{\{include:([\w-]+)\}\}/g, (_, name) =>
+      readFileSync(join(src, "partials", `${name}.html`), "utf8").trimEnd(),
+    );
+  return { meta: JSON.parse(match[1]), body };
 }
 
 function docsNav(active, base) {
@@ -132,6 +130,14 @@ ${pager(meta.doc, base)}
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(src, "assets"), join(out, "assets"), { recursive: true });
+const styles = join(src, "styles");
+writeFileSync(
+  join(out, "assets", "site.css"),
+  readdirSync(styles)
+    .sort()
+    .map((name) => readFileSync(join(styles, name), "utf8"))
+    .join("\n"),
+);
 render(join(src, "index.html"), join(out, "index.html"));
 for (const name of readdirSync(join(src, "docs"))) {
   render(join(src, "docs", name), join(out, "docs", name));

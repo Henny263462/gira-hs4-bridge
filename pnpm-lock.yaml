@@ -501,7 +501,7 @@ importers:
       '@gira-hs/runtime':
         specifier: workspace:*
         version: link:../runtime
-      '@gira-hs/sdk':
+      gira-hs-sdk:
         specifier: workspace:*
         version: link:../sdk
     devDependencies:
@@ -567,15 +567,15 @@ importers:
       '@gira-hs/integration-sdk':
         specifier: workspace:*
         version: link:../integration-sdk
-      '@gira-hs/sdk':
-        specifier: workspace:*
-        version: link:../sdk
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
       '@types/ws':
         specifier: 'catalog:'
         version: 8.18.1
+      gira-hs-sdk:
+        specifier: workspace:*
+        version: link:../sdk
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -628,9 +628,6 @@ importers:
       '@gira-hs/integration-sdk':
         specifier: workspace:*
         version: link:../integration-sdk
-      '@gira-hs/mcp':
-        specifier: workspace:*
-        version: link:../mcp
       '@gira-hs/model':
         specifier: workspace:*
         version: link:../model
@@ -646,6 +643,9 @@ importers:
       '@noble/hashes':
         specifier: 'catalog:'
         version: 1.8.0
+      gira-hs-mcp:
+        specifier: workspace:*
+        version: link:../mcp
       hono:
         specifier: 'catalog:'
         version: 4.13.5
@@ -656,15 +656,15 @@ importers:
         specifier: 'catalog:'
         version: 4.5.4
     devDependencies:
-      '@gira-hs/sdk':
-        specifier: workspace:*
-        version: link:../sdk
       '@types/node':
         specifier: 'catalog:'
         version: 24.13.3
       '@types/ws':
         specifier: 'catalog:'
         version: 8.18.1
+      gira-hs-sdk:
+        specifier: workspace:*
+        version: link:../sdk
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

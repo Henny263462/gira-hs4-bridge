@@ -1,14 +1,6 @@
 import { API_PREFIX, type ApiKeyScope } from "@gira-hs/api-contract";
 import type { FileStores } from "./persistence/stores.ts";
 
-/**
- * Every distribution (standalone, Homebridge, Home Assistant, ioBroker) runs
- * the same host in one of two roles:
- *
- * - **server**: talks to the HomeServer itself and owns devices, history, keys.
- * - **client**: hosts its own web UI and login, but forwards the device API and
- *   live events to another bridge instance (the server) with an API key.
- */
 export type InstanceMode = "server" | "client";
 
 export interface RemoteTarget {
@@ -27,12 +19,10 @@ export interface RemoteProbe {
   version?: string;
   deviceCount?: number;
   status?: string;
-  /** Scopes are not exposed by the API; admin is detected by probing. */
   admin?: boolean;
   error?: string;
 }
 
-/** API paths a client answers itself; everything else under /api/v1 is forwarded. */
 const LOCAL_PATHS = [
   `${API_PREFIX}/auth/`,
   `${API_PREFIX}/host`,
@@ -41,7 +31,6 @@ const LOCAL_PATHS = [
   `${API_PREFIX}/diagnostics/system`,
   `${API_PREFIX}/diagnostics/logs`,
   `${API_PREFIX}/integrations`,
-  // Keys for this instance authenticate here; the server key stays private.
   `${API_PREFIX}/api-keys`,
   `${API_PREFIX}/mcp`,
   `${API_PREFIX}/sdk`,
@@ -61,7 +50,6 @@ export function normalizeRemoteUrl(value: string): string {
   return url.origin;
 }
 
-/** Resolves the client's server target from the platform config or the saved config. */
 export class InstanceControl {
   private cached: RemoteTarget | undefined;
   private readonly listeners = new Set<(target: RemoteTarget | undefined) => void>();
@@ -69,11 +57,9 @@ export class InstanceControl {
   constructor(
     readonly mode: InstanceMode,
     private readonly stores: FileStores,
-    /** Values from the platform config (Homebridge config.json, add-on options …). */
     private readonly platform: RemoteSettings = {},
   ) {}
 
-  /** Where the current target comes from. Platform values cannot be changed in the UI. */
   get source(): "platform" | "config" {
     return this.platform.url && this.platform.apiKey ? "platform" : "config";
   }
@@ -114,7 +100,6 @@ export class InstanceControl {
   }
 }
 
-/** Check that a server instance answers and the key can at least read devices. */
 export async function probeRemote(target: RemoteTarget, timeoutMs = 8000): Promise<RemoteProbe> {
   const headers = { Authorization: `Bearer ${target.apiKey}` };
   const get = (path: string) =>
@@ -154,7 +139,6 @@ export async function probeRemote(target: RemoteTarget, timeoutMs = 8000): Promi
 
 const HOP_HEADERS = new Set(["content-type", "content-disposition", "cache-control"]);
 
-/** Forward one API request to the server instance with the client's API key. */
 export async function forwardRequest(
   request: Request,
   path: string,
@@ -184,7 +168,6 @@ export function remoteWsUrl(target: RemoteTarget): string {
   return `${target.url.replace(/^http/, "ws")}${API_PREFIX}/ws`;
 }
 
-/** Scope a local principal needs before a request is forwarded with the server key. */
 export function forwardScope(method: string, path: string): ApiKeyScope {
   const read = method === "GET" || method === "HEAD";
   const rest = path.slice(API_PREFIX.length);

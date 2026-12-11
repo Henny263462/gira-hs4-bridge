@@ -43,7 +43,6 @@
   const hasMore = $derived(Boolean(data) && items.length < data.total);
   const allCount = $derived(data ? Object.values(data.counts).reduce((sum, n) => sum + n, 0) : 0);
 
-  // Group rows under hour headings.
   const groups = $derived.by(() => {
     const out = [];
     for (const entry of items) {
@@ -102,7 +101,6 @@
     }, 2500);
   }
 
-  // Debounced reload when filters change; the URL keeps the view shareable.
   let timer;
   $effect(() => {
     void [kind, room, deviceId, query];

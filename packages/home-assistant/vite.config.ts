@@ -8,7 +8,7 @@ const bundled = {
   deps: {
     onlyBundle: false as const,
     alwaysBundle: [
-      /^@gira-hs\//,
+      /^(@gira-hs\/|gira-hs-(sdk|mcp)$)/,
       "@modelcontextprotocol/sdk",
       "hono",
       "@hono/node-server",
@@ -21,8 +21,6 @@ const bundled = {
 };
 
 export default defineConfig({
-  // Two self-contained files: the add-on (its image only has Node) and the
-  // fixture server the Python tests start (also inside a Linux container).
   pack: [
     { ...bundled, entry: { addon: "src/addon.ts" } },
     { ...bundled, entry: { "fixture-server": "tests/fixture-server.ts" }, clean: false },

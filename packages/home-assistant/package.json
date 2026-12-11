@@ -1,6 +1,6 @@
 {
   "name": "@gira-hs/home-assistant",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Home Assistant add-on (Gira Bridge with web UI, server or client mode) and the gira_hs custom integration.",
   "type": "module",

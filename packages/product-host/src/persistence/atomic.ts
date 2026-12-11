@@ -12,9 +12,6 @@ export async function writeAtomicFile(filePath: string, data: string, mode = 0o6
   } finally {
     await handle.close();
   }
-  // Windows refuses to replace a file another request is reading at this
-  // moment (EPERM/EBUSY). Retry briefly instead of deleting the target, which
-  // would make concurrent readers see a missing file.
   for (let attempt = 0; attempt < 6; attempt += 1) {
     try {
       await rename(tmp, filePath);

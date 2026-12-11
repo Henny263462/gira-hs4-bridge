@@ -1,6 +1,3 @@
-// Starts a simulated HomeServer and a Gira Bridge server for the Python tests.
-// Bundled to dist/fixture-server.mjs so it also runs in a Linux container.
-// Prints one JSON line {url, apiKey} and runs until stdin closes.
 import { mkdtemp } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,7 +20,6 @@ const fake = new FakeHomeServer({
 const info = await fake.start();
 const host = new GiraProductHost({
   dataDir: await mkdtemp(join(tmpdir(), "gira-ha-fixture-")),
-  // GIRA_FIXTURE_BIND=0.0.0.0 lets containers reach it (ioBroker smoke test).
   bind: process.env.GIRA_FIXTURE_BIND ?? "127.0.0.1",
   port: Number(process.env.GIRA_FIXTURE_PORT ?? 0),
   logger: silentLogger,

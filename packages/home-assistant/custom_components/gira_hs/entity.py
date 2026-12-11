@@ -1,5 +1,3 @@
-"""Base entity for devices of a Gira Bridge."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -11,7 +9,6 @@ from .const import DOMAIN, MANUFACTURER
 from .coordinator import GiraCoordinator
 from .mapping import EntitySpec, value_of
 
-
 class GiraEntity(CoordinatorEntity[GiraCoordinator]):
     _attr_has_entity_name = True
 
@@ -20,7 +17,6 @@ class GiraEntity(CoordinatorEntity[GiraCoordinator]):
         self.device_id = device["id"]
         self.spec = spec
         self._attr_unique_id = f"{device['id']}_{spec.key}"
-        # The device's main entity carries the device name; extras get a suffix.
         self._attr_name = None
         rooms = coordinator.data.get("rooms", {})
         area = next((rooms[r] for r in device.get("roomIds", []) if r in rooms), None)
@@ -44,7 +40,6 @@ class GiraEntity(CoordinatorEntity[GiraCoordinator]):
         cap = self.spec.caps[cap_key]
         await self.coordinator.client.set_capability(self.device_id, cap["id"], value)
         self.coordinator.set_local(self.device_id, cap, value)
-
 
 def entities_for(coordinator: GiraCoordinator, platform: str, factory) -> list[GiraEntity]:
     from .mapping import entity_specs

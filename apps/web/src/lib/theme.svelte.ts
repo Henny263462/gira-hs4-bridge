@@ -7,7 +7,6 @@ import {
   type ThemeMode,
 } from "./theme.ts";
 
-/** Shared theme state so the sidebar toggle and the settings page stay in sync. */
 export const theme = $state({ mode: "system" as ThemeMode });
 
 let initialized = false;

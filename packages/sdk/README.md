@@ -1,14 +1,14 @@
-# @gira-hs/sdk
+# gira-hs-sdk
 
 TypeScript client for the [Gira HomeServer Bridge](https://henny263462.github.io/gira-hs4-bridge/) HTTP and WebSocket API.
 Use it to read and switch Gira HomeServer 4 devices from your own Node.js software.
 
 ```sh
-npm install @gira-hs/sdk
+npm install gira-hs-sdk
 ```
 
 ```ts
-import { createGiraClient } from "@gira-hs/sdk";
+import { createGiraClient } from "gira-hs-sdk";
 
 const gira = createGiraClient({
   baseUrl: "http://bridge.local:8787",

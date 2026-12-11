@@ -10,15 +10,6 @@ import {
 import type { GiraProductHost } from "./host.ts";
 import type { RemoteTarget } from "./instance.ts";
 
-/**
- * Device access for a platform integration (HomeKit, ioBroker, …) that works
- * the same in both instance modes:
- * - server: reads the local runtime,
- * - client: talks to the bridge server and follows changes of its address.
- *
- * Listeners survive a server switch; a "ready" event is emitted after each
- * switch so integrations re-sync their objects.
- */
 export class PlatformBridgeSource implements BridgeSource {
   private inner: BridgeSource | undefined;
   private innerOff: (() => void) | undefined;
@@ -31,7 +22,6 @@ export class PlatformBridgeSource implements BridgeSource {
     private readonly origin: string,
   ) {}
 
-  /** Call after host.start() so client mode knows its server. */
   async start(): Promise<void> {
     if (this.started) return;
     this.started = true;

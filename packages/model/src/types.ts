@@ -66,7 +66,6 @@ export interface ConnectionConfig {
   password: string;
   tls: TlsConfig;
   rest?: RestConfig;
-  /** Pinned QuadClient design folder, e.g. "4" for /quad/client/design_4/. */
   designId?: string;
 }
 
@@ -177,9 +176,7 @@ export interface Project {
   designSource?: DesignSource;
   floors: Floor[];
   rooms: Room[];
-  /** All parsed device definitions, including hidden/orphan devices. */
   deviceDefinitions: Device[];
-  /** Visible devices for integrations (at least one visible placement). */
   devices: Device[];
   placements: Placement[];
   datapoints: Datapoint[];

@@ -7,33 +7,7 @@
   import CopyField from "$lib/CopyField.svelte";
   import Modal from "$lib/Modal.svelte";
   import PageHeader from "$lib/PageHeader.svelte";
-
-  const presets = [
-    {
-      id: "read-only",
-      name: "Read only",
-      summary: "Dashboards and monitoring. Can read devices, rooms and diagnostics.",
-      scopes: ["devices:read", "rooms:read", "diagnostics:read", "integrations:read"],
-    },
-    {
-      id: "automation",
-      name: "Automation",
-      summary: "Scripts, Homebridge, Node-RED. Can read and switch devices.",
-      scopes: ["devices:read", "devices:write", "rooms:read", "diagnostics:read", "integrations:read"],
-    },
-    {
-      id: "mcp",
-      name: "AI assistant",
-      summary: "Claude, Cursor and other MCP clients. Can read and switch devices.",
-      scopes: ["mcp", "mcp:read", "mcp:write", "devices:read", "devices:write", "rooms:read", "diagnostics:read", "integrations:read"],
-    },
-    {
-      id: "full-access",
-      name: "Admin",
-      summary: "Everything, including settings and other keys. Use sparingly.",
-      scopes: ["admin"],
-    },
-  ];
+  import { presetFor, presetOf, presets, quickstartTabs, relative } from "./developer.ts";
 
   let keys = $state([]);
   let loaded = $state(false);
@@ -53,57 +27,9 @@
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const baseUrl = `${origin}/api/v1`;
   const wsUrl = origin.replace(/^http/, "ws") + "/api/v1/ws";
-  const presetOf = (id) => presets.find((item) => item.id === id);
   const keyText = $derived(created?.token ?? "gira_…");
 
-  const presetFor = (scopes) =>
-    presets.find((item) => item.scopes.length === scopes.length && item.scopes.every((scope) => scopes.includes(scope)));
-
-  const relative = (value) => {
-    if (!value) return "Never";
-    const seconds = Math.round((Date.now() - new Date(value).getTime()) / 1000);
-    if (seconds < 60) return "Just now";
-    if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
-    if (seconds < 86400 * 30) return `${Math.floor(seconds / 86400)} d ago`;
-    return new Date(value).toLocaleDateString();
-  };
-
-  const quickstart = $derived([
-    {
-      id: "curl",
-      label: "cURL",
-      code: `curl ${baseUrl}/devices \\\n  -H "Authorization: Bearer ${keyText}"\n\n# Switch a light on\ncurl -X PUT ${baseUrl}/devices/<id>/capabilities/on \\\n  -H "Authorization: Bearer ${keyText}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"value": 1}'`,
-    },
-    {
-      id: "sdk",
-      label: "TypeScript",
-      code: `// ${sdk?.install ?? "npm install @gira-hs/sdk"}\nimport { createGiraClient } from "${sdk?.packageName ?? "@gira-hs/sdk"}";\n\nconst gira = createGiraClient({\n  baseUrl: "${origin}",\n  apiKey: process.env.GIRA_API_KEY,\n});\n\nconst devices = await gira.devices.list();\nawait gira.devices.setCapability(devices[0].id, "on", 1);\n\ngira.events.subscribe((event) => console.log(event));`,
-    },
-    {
-      id: "mcp",
-      label: "MCP client",
-      code: JSON.stringify(
-        {
-          mcpServers: {
-            gira: {
-              command: "npx",
-              args: ["-y", mcp?.stdio?.packageName ?? "@gira-hs/mcp"],
-              env: { GIRA_HS_URL: origin, GIRA_HS_API_KEY: keyText },
-            },
-          },
-        },
-        null,
-        2,
-      ),
-      note: "Claude Desktop: Settings → Developer → Edit config. Cursor: ~/.cursor/mcp.json",
-    },
-    {
-      id: "ws",
-      label: "WebSocket",
-      code: `const ws = new WebSocket("${wsUrl}", {\n  headers: { Authorization: "Bearer ${keyText}" },\n});\n\nws.onmessage = (message) => {\n  const event = JSON.parse(message.data);\n  // { type: "capability", deviceId, capability, value, ... }\n};`,
-    },
-  ]);
+  const quickstart = $derived(quickstartTabs({ origin, baseUrl, wsUrl, keyText, sdk, mcp }));
 
   async function load() {
     keys = (await api("/api/v1/api-keys").catch(() => ({ items: [] }))).items ?? [];
@@ -195,7 +121,7 @@
     <section class="sec">
       <div class="sec-head"><div><h2>TypeScript SDK</h2><p>Typed client for Node.js 20+.</p></div></div>
       <div class="sec-body">
-        <CopyField value={sdk?.install?.replace(/^pnpm add/, "npm install") ?? "npm install @gira-hs/sdk"} />
+        <CopyField value={sdk?.install?.replace(/^pnpm add/, "npm install") ?? "npm install gira-hs-sdk"} />
         <ul class="api-list">
           <li><code>devices.list()</code><span>All devices with state</span></li>
           <li><code>devices.setCapability()</code><span>Switch, dim, move</span></li>

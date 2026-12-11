@@ -1,6 +1,6 @@
 {
   "name": "@gira-hs/template-catalog",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Versioned QuadClient template catalog mapping mechanical slots to semantic capabilities.",
   "files": [
     "dist",

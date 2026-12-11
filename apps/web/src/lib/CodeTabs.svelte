@@ -12,7 +12,6 @@
       copied = true;
       setTimeout(() => (copied = false), 1500);
     } catch {
-      /* clipboard unavailable on plain http */
     }
   }
 </script>

@@ -8,7 +8,6 @@
   import RemoteServerForm from "$lib/RemoteServerForm.svelte";
   import Section from "$lib/Section.svelte";
 
-  // Client mode: this instance hosts the UI, the bridge server owns the HomeServer.
   let info = $state(null);
   let diag = $state({});
   let loading = $state(true);

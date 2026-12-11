@@ -183,7 +183,6 @@ export function valueOf(
   return capability ? capabilityValue(capability, device.state) : undefined;
 }
 
-/** A light/switch that is on, a blind that is down, or a window that is open. */
 export function isOn(
   device: Pick<DeviceWithState, "capabilities" | "state" | "semanticType">,
 ): boolean {
@@ -212,7 +211,6 @@ export const formatTemp = (value: number | undefined, digits = 1): string =>
     ? "—"
     : `${value.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}°`;
 
-/** Short human state for a tile or table row. */
 export function stateText(
   device: Pick<DeviceWithState, "capabilities" | "state" | "semanticType">,
 ): string {

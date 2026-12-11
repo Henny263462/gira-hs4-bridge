@@ -1,6 +1,6 @@
 # Public SDK
 
-Paket: `@gira-hs/sdk`. Nicht mit `@gira-hs/integration-sdk` verwechseln.
+Paket: `gira-hs-sdk`. Nicht mit `@gira-hs/integration-sdk` verwechseln.
 
 Die SDK spricht die HTTP/WebSocket-API einer Bridge-Instanz. Das kann der
 Standalone-Server oder eine Homebridge-/Home-Assistant-/ioBroker-Instanz sein,
@@ -8,7 +8,7 @@ egal ob im Server- oder Client-Modus. Den API-Key legt man unter
 Developer → API keys auf der Instanz an, mit der man spricht.
 
 ```ts
-import { createGiraClient, GiraApiError } from "@gira-hs/sdk";
+import { createGiraClient, GiraApiError } from "gira-hs-sdk";
 
 const gira = createGiraClient({
   baseUrl: "http://bridge.local:8787",

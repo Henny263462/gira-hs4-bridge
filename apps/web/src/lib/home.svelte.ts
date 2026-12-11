@@ -10,20 +10,15 @@ export interface FloorDto {
 
 type Value = string | number;
 
-/** Shared, live view of the home (devices, rooms, floors) used by every page. */
 export const home = $state({
-  /** Devices in use. Hidden devices are kept separately in `hidden`. */
   devices: [] as DeviceWithState[],
-  /** Devices the user hid (excluded from HomeKit, API and integrations). */
   hidden: [] as DeviceWithState[],
   rooms: [] as RoomDto[],
   floors: [] as FloorDto[],
   loaded: false,
   error: "",
-  /** `${deviceId}|${capabilityId}` of writes in flight. */
   pending: {} as Record<string, boolean>,
   writeError: "",
-  /** Short confirmation with an optional undo action, shown as a toast. */
   notice: null as null | { text: string; undo?: () => void; id: number },
 });
 
@@ -89,10 +84,6 @@ export function findDevice(id: string): (DeviceWithState & { hidden?: boolean })
   return hidden ? { ...hidden, hidden: true } : undefined;
 }
 
-/**
- * Hide a device from the bridge: it disappears from lists, HomeKit, MCP and the
- * API and cannot be switched until it is shown again.
- */
 export async function setDeviceHidden(
   device: Pick<DeviceWithState, "id" | "name">,
   hidden: boolean,
@@ -119,7 +110,6 @@ export async function setDeviceHidden(
 let users = 0;
 let stop: (() => void) | undefined;
 
-/** Keep `home` loaded and live while at least one page uses it. */
 export function watchHome(): () => void {
   users += 1;
   if (users === 1) {
@@ -152,7 +142,6 @@ export function watchHome(): () => void {
 
 export const pendingKey = (deviceId: string, capabilityId: string) => `${deviceId}|${capabilityId}`;
 
-/** Write a capability with an optimistic update that is rolled back on failure. */
 export async function setCapability(
   device: Pick<DeviceWithState, "id" | "state">,
   capability: DeviceCapability,

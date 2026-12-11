@@ -1,5 +1,3 @@
-"""Temperatures and other measured values."""
-
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
@@ -11,12 +9,10 @@ from . import GiraConfigEntry
 from .entity import GiraEntity, entities_for
 from .mapping import as_float
 
-
 async def async_setup_entry(
     hass: HomeAssistant, entry: GiraConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     async_add_entities(entities_for(entry.runtime_data, "sensor", GiraSensor))
-
 
 class GiraSensor(GiraEntity, SensorEntity):
     _attr_state_class = SensorStateClass.MEASUREMENT

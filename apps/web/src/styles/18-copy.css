@@ -1,0 +1,235 @@
+.dev-main,
+.dev-side {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.key-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.key-form input {
+  flex: 1 1 12rem;
+}
+
+.token-reveal {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border: 1px solid rgb(var(--warn-line));
+  border-radius: var(--radius-sm);
+  background: rgb(var(--warn-soft));
+}
+
+.token-reveal p {
+  margin: 0;
+  color: rgb(var(--warn));
+  font-size: 0.8rem;
+  font-weight: 550;
+}
+
+.table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.table-card .table-head {
+  padding: 1rem 1rem 0.25rem;
+}
+
+.quiet.pad {
+  padding: 0.5rem 1rem 1.25rem;
+}
+
+.data-table th > span {
+  display: block;
+  padding: 0.65rem 1rem;
+}
+
+.dev-card {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.dev-card .card-title {
+  margin: 0;
+}
+
+.dev-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.dev-field > span {
+  color: rgb(var(--fg-muted));
+  font-size: 0.74rem;
+  font-weight: 550;
+}
+
+.copy-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--fill);
+}
+
+.copy-field code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.55rem 0.7rem;
+  background: none;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.copy-field.block {
+  align-items: flex-start;
+}
+
+.copy-field pre {
+  flex: 1;
+  min-width: 0;
+  max-height: 16rem;
+  margin: 0;
+  overflow: auto;
+  padding: 0.7rem;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.copy-field pre code {
+  padding: 0;
+  white-space: pre;
+}
+
+.copy-btn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  margin: 0.15rem;
+  border: 0;
+  border-radius: calc(var(--radius-sm) - 2px);
+  background: transparent;
+  color: rgb(var(--fg-dim));
+}
+
+.copy-btn:hover {
+  background: var(--fill-hover);
+  color: rgb(var(--fg));
+}
+
+.copy-btn svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .account-layout {
+    grid-template-columns: minmax(0, 20rem) minmax(0, 36rem);
+  }
+}
+
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1.75rem 1.25rem;
+  text-align: center;
+}
+
+.profile-card div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.profile-card strong {
+  font-size: 1.05rem;
+}
+
+.profile-card .muted {
+  font-size: 0.8rem;
+}
+
+.avatar.lg {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 1.3rem;
+}
+
+.form-actions p {
+  margin: 0;
+  align-self: center;
+}
+
+.account-layout .field input,
+.account-layout .field-pair input {
+  width: 100%;
+}
+
+.diag-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+@media (min-width: 1150px) {
+  .diag-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  }
+}
+
+.diag-main,
+.diag-side {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.diag-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.diag-stats .stat-card {
+  min-height: 0;
+}
+
+.diag-stats .stat {
+  font-size: 1.5rem;
+}
+
+.diag-side .grid.trends {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}

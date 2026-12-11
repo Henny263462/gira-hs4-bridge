@@ -40,7 +40,6 @@ interface CatalogItem {
 
 const CATALOG: CatalogItem[] = [
   { id: "homekit", name: "HomeKit", standaloneOnly: true },
-  // Every distribution in server mode can serve the other platforms over the API.
   { id: "homebridge", name: "Homebridge" },
   { id: "home-assistant", name: "Home Assistant" },
   { id: "iobroker", name: "ioBroker" },
@@ -150,7 +149,6 @@ export class IntegrationRegistry {
       const item: IntegrationStatus = {
         id: catalog.id,
         name: catalog.name,
-        // Every platform plugin can use this bridge as its server over the API.
         connection: catalog.comingSoon || catalog.standaloneOnly ? "none" : "api",
         status,
         detail: "",

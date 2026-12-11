@@ -44,7 +44,6 @@
       if (!document.hidden) timer = setInterval(() => fn(), ms);
     });
   };
-  const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const bars = (el, count, base) => {
     if (!el) return [];
     const items = [];
@@ -57,78 +56,6 @@
     }
     return items;
   };
-
-  // Live preview ------------------------------------------------------------
-  const logos = new Map();
-  for (const node of document.querySelector("#origin-logos")?.content.children ?? []) {
-    logos.set(node.dataset.origin, node.innerHTML);
-  }
-  const tile = (id) => document.querySelector(`.tile[data-dev="${id}"]`);
-  const setTile = (id, on, text, level) => {
-    const el = tile(id);
-    if (!el) return;
-    el.classList.toggle("active", on);
-    el.querySelector(".state").textContent = text;
-    const bar = el.querySelector(".bar i");
-    if (bar && level !== undefined) bar.style.width = `${level}%`;
-    el.classList.add("flash");
-    setTimeout(() => el.classList.remove("flash"), 350);
-  };
-
-  const scenes = [
-    () => {
-      const level = pick([30, 45, 60, 85, 100]);
-      setTile("ceiling", true, `On · ${level} %`, level);
-      return ["Ceiling light", `dimmed to ${level} %`];
-    },
-    () => {
-      const on = !tile("lamp")?.classList.contains("active");
-      setTile("lamp", on, on ? "On" : "Off");
-      return ["Reading lamp", on ? "on" : "off"];
-    },
-    () => {
-      const level = pick([0, 25, 40, 70, 100]);
-      setTile("blinds", false, `Position ${level} %`, level);
-      return ["Blinds", `moved to ${level} %`];
-    },
-    () => {
-      const target = pick(["20.5", "21", "22", "22.5"]);
-      setTile("thermo", false, `21.5 °C → ${target} °C`);
-      return ["Thermostat", `set to ${target} °C`];
-    },
-    () => {
-      const open = !tile("window")?.classList.contains("active");
-      setTile("window", open, open ? "Open" : "Closed");
-      return ["Window", open ? "opened" : "closed"];
-    },
-    () => {
-      const on = !tile("sockets")?.classList.contains("active");
-      setTile("sockets", on, on ? "On" : "Off");
-      return ["Wall sockets", on ? "on" : "off"];
-    },
-  ];
-
-  const feed = document.querySelector("[data-feed]");
-  const spark = bars(document.querySelector("[data-spark]"), 36, 0.35);
-  every(2600, () => {
-    if (!feed) return;
-    const [name, action] = pick(scenes)();
-    const origin = pick([...logos.keys()]);
-    const item = document.createElement("li");
-    item.innerHTML = `<span class="feed-ico">${logos.get(origin) ?? ""}</span><span><b></b> <span></span><small></small></span>`;
-    item.querySelector("b").textContent = name;
-    item.querySelector("span > span").textContent = action;
-    item.querySelector("small").textContent = `${origin} · just now`;
-    for (const old of feed.querySelectorAll("small")) {
-      old.textContent = old.textContent.replace("just now", "1 min");
-    }
-    feed.prepend(item);
-    while (feed.children.length > 6) feed.lastElementChild.remove();
-    if (spark.length) {
-      const last = spark.at(-1);
-      last.style.height = `${Math.min(100, parseFloat(last.style.height) + 12)}%`;
-    }
-  });
 
   // Histogram in the feature grid
   bars(document.querySelector("[data-histo]"), 48, 0.3);

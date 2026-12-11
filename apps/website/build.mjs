@@ -5,6 +5,7 @@
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { highlightCode } from "./highlight.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const src = join(root, "src");
@@ -124,7 +125,7 @@ ${pager(meta.doc, base)}
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(
     target,
-    expandBrands(html.replaceAll("{{base}}", base).replaceAll("{{repo}}", REPO)),
+    highlightCode(expandBrands(html.replaceAll("{{base}}", base).replaceAll("{{repo}}", REPO))),
   );
 }
 

@@ -11,9 +11,10 @@ Or search for **Gira HomeServer** in the Homebridge UI.
 
 ## Modes
 
-- **Server** (default): the plugin connects to the HomeServer itself.
-- **Client**: the plugin uses another Gira Bridge (standalone, Home Assistant or
-  ioBroker) as its source. Set `mode: "client"` and the server URL and API key.
+- **Server** (default): the whole Gira Bridge server runs inside Homebridge
+  (HomeServer connection, history, web UI, API, MCP).
+- **Client**: the plugin is only a client of your standalone Gira Bridge server and
+  talks to it through the API. Set `mode: "client"`, the server URL and an API key.
 
 ```json
 {

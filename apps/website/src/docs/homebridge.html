@@ -1,5 +1,8 @@
 <!-- {"title": "Homebridge", "doc": "homebridge", "description": "Install and configure the homebridge-gira-hs plugin."} -->
-<h1>Homebridge</h1>
+<div class="doc-head">
+  {{tile:homebridge}}
+  <h1>Homebridge</h1>
+</div>
 <p class="lead">
   <code>homebridge-gira-hs</code> exposes your Gira devices in Apple Home through Homebridge, and
   hosts the Gira Bridge web UI next to it.
@@ -18,8 +21,9 @@
 
 <h2>Server mode</h2>
 <p>
-  The default. The plugin talks to the HomeServer itself. You enter the HomeServer address and user
-  in the web UI, so the password is not stored in <code>config.json</code>.
+  The default. The whole Gira Bridge server runs inside Homebridge: HomeServer connection, history,
+  web UI, API and MCP. You enter the HomeServer address and user in the web UI, so the password is
+  not stored in <code>config.json</code>.
 </p>
 <pre><code>{
   "platform": "GiraHomeServer",
@@ -30,8 +34,9 @@
 
 <h2>Client mode</h2>
 <p>
-  Use this when another bridge (standalone, Home Assistant or ioBroker) already talks to the
-  HomeServer. Create an API key there with the <strong>Full Access</strong> preset, then:
+  The plugin is only a client. It has no HomeServer connection and gets its devices from your
+  <a href="standalone.html">standalone server</a> through the API. Create an API key on the server
+  with the <strong>Full Access</strong> preset, then:
 </p>
 <pre><code>{
   "platform": "GiraHomeServer",

@@ -1,5 +1,8 @@
 <!-- {"title": "Home Assistant", "doc": "home-assistant", "description": "Install the Gira Bridge add-on and the gira_hs integration for Home Assistant."} -->
-<h1>Home Assistant</h1>
+<div class="doc-head">
+  {{tile:homeassistant}}
+  <h1>Home Assistant</h1>
+</div>
 <p class="lead">
   There are two parts. The <strong>add-on</strong> runs the bridge and its web UI. The
   <strong>integration</strong> turns devices into Home Assistant entities with live updates.
@@ -7,8 +10,8 @@
 
 <div class="note">
   <p>
-    Already running a bridge elsewhere, for example standalone or in Homebridge? Then you only need
-    the integration. Point it at that bridge.
+    Already running the <a href="standalone.html">standalone server</a>? Then you can skip the
+    add-on, or run it in client mode, and point the integration at the standalone server.
   </p>
 </div>
 
@@ -39,7 +42,8 @@
       <tr>
         <td><code>mode</code></td>
         <td>
-          <code>server</code> connects to the HomeServer. <code>client</code> uses another bridge.
+          <code>server</code>: the whole Gira Bridge server runs in the add-on. <code>client</code>:
+          the add-on is only a client of your standalone server and talks to it through the API.
         </td>
       </tr>
       <tr>

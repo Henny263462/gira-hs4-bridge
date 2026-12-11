@@ -7,11 +7,11 @@ the add-on's **Log** tab.
 
 ## Modes
 
-- **server** (default): the add-on connects to the Gira HomeServer 4. Sign in to the
-  HomeServer in the web UI. Other Gira Bridges (Homebridge, ioBroker) can use this
-  add-on as their server.
-- **client**: the add-on hosts its own web UI and login, but uses another Gira Bridge
-  as server. Set `server_url` and `server_api_key`, or enter them in the web UI.
+- **server** (default): the whole Gira Bridge server runs in the add-on: HomeServer
+  connection, history, web UI, API and MCP. Sign in to the HomeServer in the web UI.
+- **client**: the add-on is only a client of your standalone Gira Bridge server and
+  talks to it through the API. Set `server_url` and `server_api_key`, or enter them
+  in the web UI.
 
 ## Entities in Home Assistant
 

@@ -1,13 +1,13 @@
 configuration:
   mode:
     name: Modus
-    description: "server: Das Add-on verbindet sich selbst mit dem HomeServer. client: Eine andere Gira Bridge (Standalone, Homebridge oder ioBroker) ist der Server."
+    description: "server: Im Add-on läuft der komplette Gira-Bridge-Server (HomeServer-Verbindung, Verlauf, API, MCP). client: Nur ein Client, der per API mit einem Gira-Bridge-Server spricht, z. B. dem Standalone-Server."
   server_url:
     name: Server-Adresse
     description: "Nur im Client-Modus, z. B. http://192.168.1.20:8787. Leer lassen, um sie in der Weboberfläche einzutragen."
   server_api_key:
     name: API-Schlüssel
-    description: "Nur im Client-Modus. Auf dem Server unter Developer → API keys mit der Vorlage Admin anlegen."
+    description: "Nur im Client-Modus. Auf dem Server unter Developer → API keys mit der Vorlage Full Access anlegen."
   log_level:
     name: Log-Level
 network:

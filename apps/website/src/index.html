@@ -1,176 +1,283 @@
 <!-- {"description": "Open-source bridge for the Gira HomeServer 4: Apple Home, Homebridge, Home Assistant and ioBroker, with its own web UI, API and SDK."} -->
-<section class="hero wrap">
-  <span class="eyebrow"><span class="dot"></span>Open source · MIT · Gira HomeServer 4.13</span>
-  <h1>Your Gira HomeServer, everywhere.</h1>
-  <p class="lead">
-    One bridge for Apple Home, Homebridge, Home Assistant and ioBroker. Every version brings the
-    same web UI, live device states, a 12-hour history, API keys and a TypeScript SDK.
-  </p>
-  <div class="cta">
-    <a class="btn" href="docs/index.html">Get started</a>
-    <a class="btn ghost" href="{{repo}}" rel="noopener">
-      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"
-        />
-      </svg>
-      View on GitHub
-    </a>
-  </div>
+<section class="hero">
+  <div class="hero-bg" aria-hidden="true"></div>
+  <div class="wrap">
+    <span class="eyebrow"
+      ><span class="dot pulse"></span>Open source · MIT · Gira HomeServer 4.13</span
+    >
+    <h1>Your Gira HomeServer, <span class="ink-grad">everywhere.</span></h1>
+    <p class="lead">
+      One bridge for Apple Home, Homebridge, Home Assistant and ioBroker. Every version brings the
+      same web UI, live device states, a 12-hour history, API keys and a TypeScript SDK.
+    </p>
+    <div class="cta">
+      <a class="btn" href="docs/index.html">Get started</a>
+      <a class="btn ghost" href="{{repo}}" rel="noopener">{{brand:github}} View on GitHub</a>
+    </div>
 
-  <div class="preview" aria-label="Preview of the Gira Bridge web UI" role="img">
-    <div class="preview-bar"><span></span><span></span><span></span></div>
-    <div class="preview-body">
-      <div class="preview-side" aria-hidden="true">
-        <div class="brand">
-          {{logo}}<span>Gira Bridge<small>Standalone · Server</small></span>
-        </div>
-        <div class="item on">Home</div>
-        <div class="item">Rooms</div>
-        <div class="item">Devices</div>
-        <div class="item">Activity</div>
-        <div class="item">Integrations</div>
-        <div class="item">Developer</div>
-        <div class="item">Settings</div>
+    <ul class="works-with" aria-label="Works with">
+      <li>{{tile:homekit}}<span>Apple Home</span></li>
+      <li>{{tile:homebridge}}<span>Homebridge</span></li>
+      <li>{{tile:homeassistant}}<span>Home Assistant</span></li>
+      <li>{{tile:iobroker}}<span>ioBroker</span></li>
+      <li>{{tile:mcp}}<span>MCP</span></li>
+      <li>{{tile:typescript}}<span>SDK</span></li>
+    </ul>
+
+    <div
+      class="preview"
+      role="img"
+      aria-label="Preview of the Gira Bridge web UI with live device tiles and an activity feed"
+    >
+      <div class="preview-bar" aria-hidden="true">
+        <span></span><span></span><span></span><em>bridge.local:8787</em>
       </div>
-      <div class="preview-main" aria-hidden="true">
-        <h3>Living room</h3>
-        <p>6 devices · updated live</p>
-        <div class="tiles">
-          <div class="tile active">
-            <b>Ceiling light</b><span class="state">On · 70 %</span
-            ><span class="bar"><i style="width: 70%"></i></span>
+      <div class="preview-body" aria-hidden="true">
+        <div class="preview-side">
+          <div class="brand">
+            {{logo}}<span>Gira Bridge<small>Standalone · Server</small></span>
           </div>
-          <div class="tile"><b>Reading lamp</b><span class="state">Off</span></div>
-          <div class="tile">
-            <b>Blinds</b><span class="state">Open 40 %</span
-            ><span class="bar"><i style="width: 40%"></i></span>
+          <div class="item on"><i class="ico"></i>Home</div>
+          <div class="item"><i class="ico"></i>Rooms</div>
+          <div class="item"><i class="ico"></i>Devices</div>
+          <div class="item"><i class="ico"></i>Activity</div>
+          <div class="item"><i class="ico"></i>Integrations</div>
+          <div class="item"><i class="ico"></i>Developer</div>
+          <div class="side-status"><span class="dot pulse"></span>HomeServer connected</div>
+        </div>
+        <div class="preview-main">
+          <div class="main-head">
+            <div>
+              <h3>Living room</h3>
+              <p>6 devices · updated live</p>
+            </div>
+            <span class="chip-live"><span class="dot pulse"></span>Live</span>
           </div>
-          <div class="tile"><b>Thermostat</b><span class="state">21.5 °C → 22 °C</span></div>
-          <div class="tile active"><b>Wall sockets</b><span class="state">On</span></div>
-          <div class="tile"><b>Window</b><span class="state">Closed</span></div>
+          <div class="tiles">
+            <div class="tile active" data-dev="ceiling">
+              <b>Ceiling light</b><span class="state">On · 70 %</span
+              ><span class="bar"><i style="width: 70%"></i></span>
+            </div>
+            <div class="tile" data-dev="lamp">
+              <b>Reading lamp</b><span class="state">Off</span>
+            </div>
+            <div class="tile" data-dev="blinds">
+              <b>Blinds</b><span class="state">Position 40 %</span
+              ><span class="bar"><i style="width: 40%"></i></span>
+            </div>
+            <div class="tile" data-dev="thermo">
+              <b>Thermostat</b><span class="state">21.5 °C → 22 °C</span>
+            </div>
+            <div class="tile active" data-dev="sockets">
+              <b>Wall sockets</b><span class="state">On</span>
+            </div>
+            <div class="tile" data-dev="window"><b>Window</b><span class="state">Closed</span></div>
+          </div>
+          <div class="spark-card">
+            <div class="spark-head"><b>Activity</b><span>last 12 h</span></div>
+            <div class="spark" data-spark></div>
+          </div>
+        </div>
+        <div class="preview-feed">
+          <p class="feed-title">Activity</p>
+          <ol class="feed" data-feed>
+            <li>
+              <span class="feed-ico">{{tile:homekit}}</span
+              ><span><b>Ceiling light</b> on · 70 %<small>Apple Home · just now</small></span>
+            </li>
+            <li>
+              <span class="feed-ico">{{tile:homeassistant}}</span
+              ><span><b>Thermostat</b> set to 22 °C<small>Home Assistant · 2 min</small></span>
+            </li>
+            <li>
+              <span class="feed-ico"><span class="tile-logo tile-wall">⏻</span></span
+              ><span><b>Wall sockets</b> on<small>Wall switch · 5 min</small></span>
+            </li>
+            <li>
+              <span class="feed-ico">{{tile:iobroker}}</span
+              ><span><b>Blinds</b> to 40 %<small>ioBroker · 9 min</small></span>
+            </li>
+          </ol>
         </div>
       </div>
     </div>
   </div>
+  <template id="origin-logos">
+    <span data-origin="Apple Home">{{tile:homekit}}</span>
+    <span data-origin="Home Assistant">{{tile:homeassistant}}</span>
+    <span data-origin="ioBroker">{{tile:iobroker}}</span>
+    <span data-origin="Homebridge">{{tile:homebridge}}</span>
+    <span data-origin="AI assistant">{{tile:mcp}}</span>
+    <span data-origin="Wall switch"><span class="tile-logo tile-wall">⏻</span></span>
+  </template>
 </section>
 
 <section class="section">
   <div class="wrap">
     <div class="section-head">
+      <span class="kicker">Platforms</span>
       <h2>Pick your platform</h2>
-      <p>Each package hosts the full web UI. Install the one that fits your setup, or several.</p>
+      <p>
+        Every package ships the full web UI. Run it as the server, or as a client of your standalone
+        server.
+      </p>
     </div>
-    <div class="grid">
-      <div class="card">
-        <div class="icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linejoin="round"
-              d="M4 10.5 12 4l8 6.5V20H4z"
-            />
-            <circle cx="12" cy="14" r="2" fill="currentColor" />
-          </svg>
-        </div>
+    <div class="grid platforms">
+      <a class="card platform" href="docs/standalone.html">
+        <div class="platform-head">{{tile:homekit}}<span class="badge solid">Server</span></div>
         <h3>Standalone &amp; Apple Home</h3>
-        <p>Runs on its own with a built-in HomeKit bridge. Docker or Node.js.</p>
+        <p>
+          The full server on its own, with a built-in HomeKit bridge. Docker or Node.js. The natural
+          server for all your clients.
+        </p>
         <code class="one">docker run --network host ghcr.io/henny263462/gira-hs-bridge</code>
-        <a class="more" href="docs/standalone.html">Standalone guide →</a>
-      </div>
-      <div class="card">
-        <div class="icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="none" stroke="currentColor" stroke-width="1.8" d="M7 4h10v16H7zM10 17h4" />
-          </svg>
+        <span class="more">Standalone guide →</span>
+      </a>
+      <a class="card platform" href="docs/homebridge.html">
+        <div class="platform-head">
+          {{tile:homebridge}}<span class="badge">Server or client</span>
         </div>
         <h3>Homebridge</h3>
-        <p>A Homebridge platform plugin that exposes lights, blinds, thermostats and sensors.</p>
+        <p>Lights, blinds, thermostats and sensors in Apple Home through Homebridge.</p>
         <code class="one">npm install -g homebridge-gira-hs</code>
-        <a class="more" href="docs/homebridge.html">Homebridge guide →</a>
-      </div>
-      <div class="card">
-        <div class="icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linejoin="round"
-              d="M12 3 3 11h3v9h12v-9h3z"
-            />
-            <path fill="none" stroke="currentColor" stroke-width="1.8" d="M12 20v-6m-3-2 3 2 3-2" />
-          </svg>
+        <span class="more">Homebridge guide →</span>
+      </a>
+      <a class="card platform" href="docs/home-assistant.html">
+        <div class="platform-head">
+          {{tile:homeassistant}}<span class="badge">Server or client</span>
         </div>
         <h3>Home Assistant</h3>
         <p>
-          An add-on with the web UI plus the <code>gira_hs</code> integration with live updates.
+          An add-on with the web UI, plus the <code>gira_hs</code> integration with live entities.
         </p>
         <code class="one">github.com/Henny263462/gira-hs4-bridge</code>
-        <a class="more" href="docs/home-assistant.html">Home Assistant guide →</a>
-      </div>
-      <div class="card">
-        <div class="icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              d="M4 6h16M4 12h16M4 18h10"
-            />
-          </svg>
+        <span class="more">Home Assistant guide →</span>
+      </a>
+      <a class="card platform" href="docs/iobroker.html">
+        <div class="platform-head">
+          {{tile:iobroker}}<span class="badge">Server or client</span>
         </div>
         <h3>ioBroker</h3>
         <p>
           Devices become ioBroker states with proper roles. Write a state and the light switches.
         </p>
         <code class="one">npm install iobroker.gira-hs</code>
-        <a class="more" href="docs/iobroker.html">ioBroker guide →</a>
-      </div>
+        <span class="more">ioBroker guide →</span>
+      </a>
     </div>
   </div>
 </section>
 
-<section class="section">
+<section class="section" id="modes">
   <div class="wrap">
     <div class="section-head">
-      <h2>One HomeServer connection, many homes for it</h2>
+      <span class="kicker">Server &amp; client</span>
+      <h2>A whole server, or just a client</h2>
       <p>
-        Each installation runs either as a <strong>server</strong> that talks to the HomeServer, or
-        as a <strong>client</strong> that uses another bridge. Each client keeps its own web UI,
-        logins and API keys.
+        In <strong>server mode</strong> the complete Gira Bridge server runs inside the package. In
+        <strong>client mode</strong> the package is only a client that talks to a standalone server
+        through its API.
       </p>
     </div>
-    <div class="modes">
-      <div class="card">
-        <h3>Server mode</h3>
-        <p>
-          The bridge connects to the HomeServer over the QuadClient WebSocket and owns device states
-          and history.
-        </p>
-        <div class="flow">
-          <span class="node">HomeServer</span><span class="arrow">→</span
-          ><span class="node solid">Bridge (server)</span><span class="arrow">→</span
-          ><span class="node">Apple Home</span>
-        </div>
+
+    <div class="diagram" data-diagram>
+      <div class="seg" role="tablist" aria-label="Mode">
+        <button type="button" role="tab" aria-selected="true" data-mode="server">
+          Server mode
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-mode="client">
+          Client mode
+        </button>
       </div>
-      <div class="card">
-        <h3>Client mode</h3>
-        <p>
-          Homebridge, Home Assistant or ioBroker reuse an existing bridge using an API key. No
-          second HomeServer login.
-        </p>
-        <div class="flow">
-          <span class="node solid">Bridge (server)</span><span class="arrow">→</span
-          ><span class="node">Homebridge</span><span class="node">ioBroker</span
-          ><span class="node">HA</span>
+
+      <div class="diagram-panel" data-panel="server" role="tabpanel">
+        <div class="flowmap">
+          <div class="fnode hs">
+            <span class="hs-ico" aria-hidden="true"></span><b>Gira HomeServer</b
+            ><small>4.13 · QuadClient</small>
+          </div>
+          <div class="wire"><span>QuadClient WSS</span></div>
+          <div class="fnode big">
+            <div class="big-head">
+              <span class="cycle-logo" data-cycle-logo>{{tile:homebridge}}</span
+              ><b><span data-cycle-name>Homebridge</span> · server mode</b>
+            </div>
+            <div class="inner-title">The full Gira Bridge server runs inside</div>
+            <div class="chips">
+              <span>HomeServer connection</span><span>Devices &amp; rooms</span
+              ><span>12 h history</span><span>Web UI</span><span>REST + WebSocket</span
+              ><span>API keys</span><span>MCP</span>
+            </div>
+          </div>
+          <div class="wire"><span data-cycle-wire>HomeKit</span></div>
+          <div class="fnode out">
+            <span class="cycle-logo" data-cycle-out>{{tile:homekit}}</span
+            ><b data-cycle-out-name>Apple Home</b>
+          </div>
         </div>
+        <template id="cycle-data">
+          <span data-name="Homebridge" data-wire="HomeKit" data-out="Apple Home"
+            >{{tile:homebridge}}|{{tile:homekit}}</span
+          >
+          <span data-name="Home Assistant" data-wire="entities" data-out="Home Assistant"
+            >{{tile:homeassistant}}|{{tile:homeassistant}}</span
+          >
+          <span data-name="ioBroker" data-wire="states" data-out="ioBroker scripts"
+            >{{tile:iobroker}}|{{tile:iobroker}}</span
+          >
+          <span data-name="Standalone" data-wire="HomeKit" data-out="Apple Home"
+            >{{tile:docker}}|{{tile:homekit}}</span
+          >
+        </template>
+        <p class="diagram-note">
+          One package does everything: it logs in to the HomeServer, keeps states and history, and
+          serves the web UI, API and MCP. Good if you use one platform.
+        </p>
+      </div>
+
+      <div class="diagram-panel" data-panel="client" role="tabpanel" hidden>
+        <div class="flowmap">
+          <div class="fnode hs">
+            <span class="hs-ico" aria-hidden="true"></span><b>Gira HomeServer</b
+            ><small>4.13 · QuadClient</small>
+          </div>
+          <div class="wire"><span>one connection</span></div>
+          <div class="fnode big">
+            <div class="big-head">{{tile:docker}}<b>Standalone server</b></div>
+            <div class="inner-title">The full Gira Bridge server</div>
+            <div class="chips">
+              <span>HomeServer connection</span><span>12 h history</span><span>Web UI</span
+              ><span>API</span><span>MCP</span>
+            </div>
+          </div>
+          <div class="wire api"><span>API · REST + WebSocket</span></div>
+          <div class="fstack">
+            <div class="fnode client">
+              {{tile:homebridge}}
+              <div><b>Homebridge</b><small>client · web UI + HomeKit</small></div>
+            </div>
+            <div class="fnode client">
+              {{tile:homeassistant}}
+              <div><b>Home Assistant</b><small>client · web UI + entities</small></div>
+            </div>
+            <div class="fnode client">
+              {{tile:iobroker}}
+              <div><b>ioBroker</b><small>client · web UI + states</small></div>
+            </div>
+            <div class="fnode client">
+              {{tile:typescript}}
+              <div><b>Your app</b><small>@gira-hs/sdk</small></div>
+            </div>
+          </div>
+        </div>
+        <p class="diagram-note">
+          Only the standalone server talks to the HomeServer and keeps states, hidden devices and
+          history. The clients have no HomeServer login. They get their devices from the server API
+          with an API key and keep their own web UI and users.
+        </p>
       </div>
     </div>
-    <p style="margin-top: 1.25rem">
+    <p class="section-link">
       <a href="docs/client-mode.html">How server and client mode work →</a>
     </p>
   </div>
@@ -179,92 +286,142 @@
 <section class="section">
   <div class="wrap">
     <div class="section-head">
-      <h2>What's included</h2>
-      <p>Every distribution ships the same core and web UI.</p>
+      <span class="kicker">Inside</span>
+      <h2>Everything in every package</h2>
+      <p>
+        The same core and web UI, whether it runs standalone or inside Homebridge, Home Assistant or
+        ioBroker.
+      </p>
     </div>
-    <ul class="checks">
-      <li>
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <path fill="none" stroke="currentColor" stroke-width="2" d="m3 8.5 3 3 7-7" /></svg
-        ><span
-          ><b>Live states.</b> Changes from wall switches and logic show up instantly over the
-          HomeServer's QuadClient WebSocket.</span
-        >
-      </li>
-      <li>
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <path fill="none" stroke="currentColor" stroke-width="2" d="m3 8.5 3 3 7-7" /></svg
-        ><span
-          ><b>Automatic discovery.</b> Rooms and devices come from your QuadClient project. No
-          manual group addresses.</span
-        >
-      </li>
-      <li>
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <path fill="none" stroke="currentColor" stroke-width="2" d="m3 8.5 3 3 7-7" /></svg
-        ><span
-          ><b>Activity history.</b> 12 hours of state changes and commands, with filters and
-          per-device charts.</span
-        >
-      </li>
-      <li>
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <path fill="none" stroke="currentColor" stroke-width="2" d="m3 8.5 3 3 7-7" /></svg
-        ><span
-          ><b>API keys with scopes.</b> Read-only, home automation, full access or MCP. Keys are
-          stored hashed.</span
-        >
-      </li>
-      <li>
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <path fill="none" stroke="currentColor" stroke-width="2" d="m3 8.5 3 3 7-7" /></svg
-        ><span
-          ><b>SDK &amp; REST API.</b> <code>@gira-hs/sdk</code> for Node.js, an OpenAPI spec for
-          everything else.</span
-        >
-      </li>
-      <li>
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <path fill="none" stroke="currentColor" stroke-width="2" d="m3 8.5 3 3 7-7" /></svg
-        ><span
-          ><b>MCP for AI assistants.</b> Let Claude or Cursor read and switch devices through a
-          scoped key.</span
-        >
-      </li>
-      <li>
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <path fill="none" stroke="currentColor" stroke-width="2" d="m3 8.5 3 3 7-7" /></svg
-        ><span
-          ><b>Hide devices.</b> Right-click a device to keep it out of HomeKit and every
-          integration.</span
-        >
-      </li>
-      <li>
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <path fill="none" stroke="currentColor" stroke-width="2" d="m3 8.5 3 3 7-7" /></svg
-        ><span
-          ><b>Secure by default.</b> Hashed passwords and API keys, owner-only secret files, CSRF
-          protection and a one-time setup code for the first admin.</span
-        >
-      </li>
-    </ul>
+    <div class="bento">
+      <div class="card feature wide">
+        <h3>12-hour activity history</h3>
+        <p>
+          Every switch, dim and temperature change, from the wall or any app. Filter by room, device
+          or kind.
+        </p>
+        <div class="histo" data-histo aria-hidden="true"></div>
+        <div class="filter-chips" aria-hidden="true">
+          <span class="on">All</span><span>State</span><span>Command</span><span>Measurement</span>
+        </div>
+      </div>
+      <div class="card feature wide">
+        <h3>API keys with scopes</h3>
+        <p>Give each app only what it needs. Keys are shown once and stored hashed.</p>
+        <ul class="keys" aria-hidden="true">
+          <li>
+            <span class="key-name">{{tile:homeassistant}} Home Assistant</span
+            ><span class="scopes"><i>devices:read</i><i>devices:write</i></span>
+          </li>
+          <li>
+            <span class="key-name">{{tile:homebridge}} Homebridge client</span
+            ><span class="scopes"><i>admin</i></span>
+          </li>
+          <li>
+            <span class="key-name">{{tile:claude}} Claude</span
+            ><span class="scopes"><i>mcp</i><i>devices:read</i></span>
+          </li>
+          <li>
+            <span class="key-name">{{tile:nodejs}} Dashboard</span
+            ><span class="scopes"><i>devices:read</i></span>
+          </li>
+        </ul>
+      </div>
+      <div class="card feature">
+        <span class="f-ico"
+          ><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg
+        ></span>
+        <h3>Live states</h3>
+        <p>Wall switches and logic show up instantly over the QuadClient WebSocket.</p>
+      </div>
+      <div class="card feature">
+        <span class="f-ico"
+          ><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20H4z" /></svg
+        ></span>
+        <h3>Automatic discovery</h3>
+        <p>Rooms and devices come from your QuadClient project. No group addresses.</p>
+      </div>
+      <div class="card feature">
+        <span class="f-ico"
+          ><svg viewBox="0 0 24 24">
+            <path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z" />
+            <path d="M4 4l16 16" /></svg
+        ></span>
+        <h3>Hide devices</h3>
+        <p>Right-click a device to keep it out of HomeKit and every integration.</p>
+      </div>
+      <div class="card feature">
+        <span class="f-ico"
+          ><svg viewBox="0 0 24 24">
+            <rect x="5" y="10" width="14" height="10" rx="2" />
+            <path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg
+        ></span>
+        <h3>Secure by default</h3>
+        <p>Hashed passwords and keys, CSRF protection and a one-time setup code.</p>
+      </div>
+    </div>
   </div>
 </section>
 
 <section class="section">
   <div class="wrap">
     <div class="section-head">
-      <h2>Build on it</h2>
-      <p>Any Node.js app can use your HomeServer through the bridge.</p>
+      <span class="kicker">Developers</span>
+      <h2>Build on your HomeServer</h2>
+      <p>
+        Any Node.js app can read and switch devices through the bridge. AI assistants connect over
+        MCP.
+      </p>
     </div>
-    <pre><code>import { createGiraClient } from "@gira-hs/sdk";
+    <div class="dev-grid">
+      <pre><code>import { createGiraClient } from "@gira-hs/sdk";
 
-const gira = createGiraClient({ baseUrl: "http://bridge.local:8787", apiKey: process.env.GIRA_API_KEY });
+const gira = createGiraClient({
+  baseUrl: "http://bridge.local:8787",
+  apiKey: process.env.GIRA_API_KEY,
+});
 
-const devices = await gira.devices.list();
 await gira.devices.setCapability("hs:device:102", "brightness", 60);
 
-gira.events.subscribe((event) => console.log(event.type, event.payload));</code></pre>
-    <p><a href="docs/sdk.html">API, SDK &amp; MCP reference →</a></p>
+gira.events.subscribe((event) =&gt; {
+  console.log(event.type, event.payload);
+});</code></pre>
+      <div class="terminal" aria-label="Example event output">
+        <div class="term-bar"><span></span><span></span><span></span><em>node app.mjs</em></div>
+        <ol class="term" data-term>
+          <li><span class="t-type">connection</span> { status: "ready" }</li>
+          <li>
+            <span class="t-type">activity</span> { deviceId: "hs:device:102", capability:
+            "brightness", value: 60, origin: "api" }
+          </li>
+        </ol>
+      </div>
+    </div>
+    <div class="dev-links">
+      <a class="card mini" href="docs/sdk.html#sdk"
+        >{{tile:typescript}}<span><b>TypeScript SDK</b><small>@gira-hs/sdk</small></span></a
+      >
+      <a class="card mini" href="docs/sdk.html"
+        >{{tile:nodejs}}<span
+          ><b>REST API</b><small>OpenAPI at /api/v1/openapi.json</small></span
+        ></a
+      >
+      <a class="card mini" href="docs/sdk.html#mcp"
+        >{{tile:mcp}}<span
+          ><b>MCP server</b><small>@gira-hs/mcp for Claude, Cursor and others</small></span
+        ></a
+      >
+    </div>
+  </div>
+</section>
+
+<section class="section cta-band">
+  <div class="wrap">
+    <h2>Ready in a few minutes</h2>
+    <p>Install a package, open the web UI on port 8787, connect your HomeServer.</p>
+    <div class="cta">
+      <a class="btn" href="docs/index.html">Read the docs</a>
+      <a class="btn ghost" href="{{repo}}" rel="noopener">{{brand:github}} Star on GitHub</a>
+    </div>
   </div>
 </section>

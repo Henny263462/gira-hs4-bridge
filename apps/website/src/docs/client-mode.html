@@ -1,32 +1,58 @@
-<!-- {"title": "Server & client mode", "doc": "client-mode", "description": "Run one bridge against the HomeServer and connect others to it."} -->
+<!-- {"title": "Server & client mode", "doc": "client-mode", "description": "Server mode runs the whole Gira Bridge server inside a package. Client mode makes it a client of a standalone server."} -->
 <h1>Server &amp; client mode</h1>
 <p class="lead">
-  Every Gira Bridge, whether standalone, Homebridge, Home Assistant or ioBroker, runs in one of two
-  modes.
+  Homebridge, Home Assistant and ioBroker can each run in one of two modes. The standalone server
+  always runs as a server.
 </p>
+
+<div class="mode-cards">
+  <div class="card">
+    <span class="badge solid">Server mode</span>
+    <h3>The whole server runs inside the package</h3>
+    <p>
+      The plugin, add-on or adapter contains the complete Gira Bridge server. It logs in to the
+      HomeServer, discovers devices, keeps states and the 12-hour history, and serves the web UI,
+      REST/WebSocket API, API keys and MCP.
+    </p>
+  </div>
+  <div class="card">
+    <span class="badge">Client mode</span>
+    <h3>The package is only a client</h3>
+    <p>
+      The package has no HomeServer connection of its own. It talks to a
+      <strong>standalone server</strong> through the API, using an API key. Locally it only brings
+      the platform part (HomeKit, entities or states) and its own web UI and login.
+    </p>
+  </div>
+</div>
 
 <div class="table-wrap">
   <table>
     <thead>
       <tr>
         <th></th>
-        <th>Server</th>
-        <th>Client</th>
+        <th>Server mode</th>
+        <th>Client mode</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td>Talks to</td>
-        <td>The HomeServer (QuadClient WebSocket)</td>
-        <td>Another bridge in server mode (HTTP + WebSocket)</td>
+        <td>HomeServer login</td>
+        <td>Here</td>
+        <td>None, only on the standalone server</td>
       </tr>
       <tr>
-        <td>Device states, history, hidden devices</td>
-        <td>Kept here</td>
-        <td>Read from the server</td>
+        <td>Device discovery, states, history</td>
+        <td>Here</td>
+        <td>On the standalone server, read through the API</td>
       </tr>
       <tr>
-        <td>Web UI, admin login, API keys</td>
+        <td>Hidden devices</td>
+        <td>Managed here</td>
+        <td>Managed on the server, applied here</td>
+      </tr>
+      <tr>
+        <td>Web UI, users, API keys</td>
         <td>Own</td>
         <td>Own</td>
       </tr>
@@ -35,45 +61,56 @@
         <td>Yes</td>
         <td>No, use the server's</td>
       </tr>
+      <tr>
+        <td>Talks to</td>
+        <td>HomeServer (QuadClient WebSocket)</td>
+        <td>Standalone server (REST + WebSocket, API key)</td>
+      </tr>
     </tbody>
   </table>
 </div>
 
-<h2>Why use client mode?</h2>
+<h2>Which one should I use?</h2>
 <ul>
   <li>
-    The HomeServer only has to serve <strong>one</strong> QuadClient connection, however many
-    platforms you use.
+    <strong>One platform only</strong>, for example just Homebridge: use
+    <strong>server mode</strong>. Everything runs in that one package.
   </li>
-  <li>Hidden devices, names and the activity history are managed in <strong>one</strong> place.</li>
   <li>
-    Example: a standalone bridge on a NAS feeds Homebridge on a Raspberry Pi and ioBroker on a
-    server.
+    <strong>Several platforms</strong>, for example Homebridge on a Raspberry Pi and Home Assistant
+    on another box: run the <a href="standalone.html">standalone server</a> once and put every
+    package in <strong>client mode</strong>. The HomeServer then serves a single connection, and
+    hidden devices and history live in one place.
   </li>
 </ul>
+<div class="note">
+  <p>
+    A client can also point at a Homebridge, Home Assistant or ioBroker instance that runs in server
+    mode. The standalone server is the recommended setup, because it does not depend on another
+    platform being up.
+  </p>
+</div>
 
 <h2>Set up a client</h2>
 <ol class="steps">
   <li>
-    On the <strong>server</strong>, open <em>Developer → API keys</em> and create a key. Use
-    <strong>Full Access</strong> so the client can also hide devices and read diagnostics.
-    <strong>Home Automation</strong> is enough for reading and switching.
+    On the <strong>standalone server</strong>, open <em>Developer → API keys</em> and create a key
+    with the <strong>Full Access</strong> preset. Then the client can also hide devices and read
+    diagnostics. <strong>Home Automation</strong> is enough for reading and switching.
   </li>
   <li>
-    On the <strong>client</strong>, set the mode to <code>client</code>:
+    Switch the package to client mode:
     <ul>
       <li>Homebridge: <code>"mode": "client"</code> in <code>config.json</code></li>
       <li>Home Assistant add-on: option <code>mode: client</code></li>
       <li>ioBroker: mode <em>Client</em> in the instance settings</li>
-      <li>Standalone: <code>GIRA_HS_MODE=client</code></li>
     </ul>
   </li>
   <li>
-    Enter the server URL and the key, either in the platform config or on the client's
+    Enter the server URL and the key, in the platform config or on the client's
     <em>Bridge server</em> page. The client tests the connection before saving.
   </li>
 </ol>
-
 <div class="note">
   <p>
     When the server URL comes from the platform config, the web UI shows it read-only. Change it
@@ -81,9 +118,9 @@
   </p>
 </div>
 
-<h2>What happens if the server is down?</h2>
+<h2>What if the server is down?</h2>
 <p>
-  The client shows <em>Disconnected</em>, keeps its own login working, and reconnects every few
-  seconds. Platform devices (HomeKit, ioBroker states, HA entities) show as unavailable until the
-  server is back.
+  The client shows <em>Disconnected</em>, keeps its own login working and reconnects every few
+  seconds. HomeKit accessories, ioBroker states and Home Assistant entities show as unavailable
+  until the server is back.
 </p>

@@ -1,5 +1,8 @@
 <!-- {"title": "ioBroker", "doc": "iobroker", "description": "Install and configure the iobroker.gira-hs adapter."} -->
-<h1>ioBroker</h1>
+<div class="doc-head">
+  {{tile:iobroker}}
+  <h1>ioBroker</h1>
+</div>
 <p class="lead">
   The <code>gira-hs</code> adapter turns every Gira device into ioBroker states, and hosts the Gira
   Bridge web UI.
@@ -32,8 +35,9 @@ iobroker add gira-hs</code></pre>
       <tr>
         <td>Mode</td>
         <td>
-          <strong>Server</strong> connects to the HomeServer, set up in the web UI.
-          <strong>Client</strong> uses another bridge.
+          <strong>Server</strong>: the whole Gira Bridge server runs in the adapter. Connect the
+          HomeServer in the web UI. <strong>Client</strong>: the adapter is only a client of your
+          standalone server and gets its devices through the API.
         </td>
       </tr>
       <tr>

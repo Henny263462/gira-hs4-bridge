@@ -51,8 +51,9 @@
   </table>
 </div>
 <p>
-  You can run several at once. Let one of them talk to the HomeServer (<strong>server mode</strong>)
-  and point the others at it (<strong>client mode</strong>). See
+  Each package can run the <strong>whole server</strong> itself (server mode), or be
+  <strong>only a client</strong> of a standalone server (client mode). With more than one platform,
+  run the standalone server once and use client mode everywhere else. See
   <a href="client-mode.html">Server &amp; client mode</a>.
 </p>
 
@@ -69,7 +70,8 @@
   </li>
   <li>
     <strong>Connect the HomeServer</strong> (server mode). Enter its address and the HomeServer
-    user. The bridge checks the TLS certificate and asks you to trust its fingerprint once.
+    user. The bridge checks the TLS certificate and asks you to trust its fingerprint once. In
+    client mode, enter the standalone server URL and an API key instead.
   </li>
   <li>
     <strong>Check your devices.</strong> Rooms and devices are read from your QuadClient project.

@@ -13,8 +13,14 @@
         "type": "string",
         "default": "server",
         "oneOf": [
-          { "title": "Server – connect to the HomeServer here", "enum": ["server"] },
-          { "title": "Client – use another Gira Bridge as server", "enum": ["client"] }
+          {
+            "title": "Server – run the full Gira Bridge server here (HomeServer connection, history, API, MCP)",
+            "enum": ["server"]
+          },
+          {
+            "title": "Client – only a client: talk to a Gira Bridge server (e.g. the standalone server) via its API",
+            "enum": ["client"]
+          }
         ]
       },
       "client": {

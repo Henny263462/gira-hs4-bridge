@@ -17,8 +17,14 @@
       "label": "Mode",
       "newLine": true,
       "options": [
-        { "label": "Server – connect to the HomeServer here", "value": "server" },
-        { "label": "Client – use another Gira Bridge as server", "value": "client" }
+        {
+          "label": "Server – run the full Gira Bridge server here (HomeServer connection, history, API, MCP)",
+          "value": "server"
+        },
+        {
+          "label": "Client – only a client: talk to a Gira Bridge server (e.g. the standalone server) via its API",
+          "value": "client"
+        }
       ],
       "xs": 12,
       "sm": 12,

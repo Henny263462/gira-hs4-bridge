@@ -1,8 +1,12 @@
 <!-- {"title": "Standalone & Docker", "doc": "standalone", "description": "Run Gira Bridge on its own with Docker or Node.js, including a built-in HomeKit bridge."} -->
-<h1>Standalone &amp; Docker</h1>
+<div class="doc-head">
+  {{tile:docker}}
+  <h1>Standalone &amp; Docker</h1>
+</div>
 <p class="lead">
   The standalone server needs nothing else. It includes the web UI, the API, MCP and its own HomeKit
-  bridge for Apple Home.
+  bridge for Apple Home. It is also the server that Homebridge, Home Assistant and ioBroker talk to
+  in client mode.
 </p>
 
 <h2>Docker</h2>
@@ -113,16 +117,6 @@ GIRA_HS_BIND=0.0.0.0 NODE_ENV=production node apps/server/dist/index.mjs</code><
         <td><code>GIRA_HS_DATA_DIR</code></td>
         <td><code>./data</code>, <code>/data</code> in Docker</td>
         <td>Config, secrets, sessions, history, HomeKit pairing.</td>
-      </tr>
-      <tr>
-        <td><code>GIRA_HS_MODE</code></td>
-        <td><code>server</code></td>
-        <td><code>client</code> uses another bridge as its source.</td>
-      </tr>
-      <tr>
-        <td><code>GIRA_HS_SERVER_URL</code>, <code>GIRA_HS_SERVER_API_KEY</code></td>
-        <td></td>
-        <td>Client mode target. Optional, it can also be set in the web UI.</td>
       </tr>
       <tr>
         <td><code>GIRA_HS_HOMEKIT</code></td>

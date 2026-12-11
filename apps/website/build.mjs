@@ -35,6 +35,31 @@ const NAV = [
 ];
 
 const layout = readFileSync(join(src, "layout.html"), "utf8");
+const brands = JSON.parse(readFileSync(join(src, "brands.json"), "utf8"));
+const HOUSE =
+  "M12 2.6 1.9 10.4a.9.9 0 0 0 1.1 1.4L4 11v9.1c0 .8.6 1.4 1.4 1.4h4.4v-6.3h4.4v6.3h4.4c.8 0 1.4-.6 1.4-1.4V11l1 .8a.9.9 0 0 0 1.1-1.4Z";
+// Brands that are (near) black get currentColor so they work in dark mode.
+const INK = new Set(["mcp", "apple", "github", "homebridge"]);
+
+function brandSvg(name) {
+  if (name === "homekit") {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="#fff"><path d="${HOUSE}"/></svg>`;
+  }
+  const brand = brands[name];
+  if (!brand) throw new Error(`Unknown brand ${name}`);
+  const fill = INK.has(name) ? "currentColor" : `#${brand.hex}`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="${fill}"><path d="${brand.path}"/></svg>`;
+}
+
+/** {{brand:x}} inline mark, {{tile:x}} mark on a rounded tile. */
+function expandBrands(html) {
+  return html
+    .replace(/\{\{brand:([a-z-]+)\}\}/g, (_, name) => brandSvg(name))
+    .replace(
+      /\{\{tile:([a-z-]+)\}\}/g,
+      (_, name) => `<span class="tile-logo tile-${name}">${brandSvg(name)}</span>`,
+    );
+}
 const logo = readFileSync(join(src, "assets/logo.svg"), "utf8")
   .replace(/<\?xml[^>]*>\s*/, "")
   .replace("<svg", '<svg class="logo" aria-hidden="true" focusable="false"');
@@ -97,7 +122,10 @@ ${pager(meta.doc, base)}
     .replaceAll("{{base}}", base)
     .replaceAll("{{docsActive}}", isDoc ? ' aria-current="page"' : "");
   mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, html.replaceAll("{{base}}", base).replaceAll("{{repo}}", REPO));
+  writeFileSync(
+    target,
+    expandBrands(html.replaceAll("{{base}}", base).replaceAll("{{repo}}", REPO)),
+  );
 }
 
 rmSync(out, { recursive: true, force: true });

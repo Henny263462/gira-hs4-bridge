@@ -11,9 +11,10 @@ instance tile.
 
 ## Modes
 
-- **Server**: the adapter connects to the HomeServer itself. Set it up in the web UI.
-- **Client**: the adapter uses another Gira Bridge as its source. Enter the server URL
-  and an API key created there.
+- **Server**: the whole Gira Bridge server runs inside the adapter. Connect the
+  HomeServer in the web UI.
+- **Client**: the adapter is only a client of your standalone Gira Bridge server and
+  talks to it through the API. Enter the server URL and an API key created there.
 
 When you create the first admin from another device, enter the **setup code** printed
 in the ioBroker log.
